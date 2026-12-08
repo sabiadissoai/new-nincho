@@ -367,6 +367,11 @@ function desenhaItem(item) {
     g.fillStyle = '#7a4a2b'; g.fillRect(60, 20, 12, 220);
     g.fillStyle = '#2f9e44'; g.beginPath(); g.rect(72, 24, 130, 86); g.fill(); g.stroke();
     g.fillStyle = '#f2c94c'; g.beginPath(); g.moveTo(137, 34); g.lineTo(192, 67); g.lineTo(137, 100); g.lineTo(82, 67); g.closePath(); g.fill();
+  } else if (item === 'estandarte') {
+    g.fillStyle = '#7a4a2b'; g.fillRect(60, 20, 12, 220);
+    g.fillStyle = '#f3ead2'; g.beginPath(); g.rect(72, 24, 120, 100); g.fill(); g.stroke();
+    g.fillStyle = '#c0261f'; g.fillRect(122, 34, 20, 80); g.fillRect(92, 64, 80, 20);
+    g.fillStyle = '#f3ead2'; g.fillRect(129, 40, 6, 68); g.fillRect(98, 71, 68, 6);
   } else if (item === 'pa') {
     g.save(); g.translate(128, 128); g.rotate(-0.5);
     g.fillStyle = '#a9743f'; g.fillRect(-8, -110, 16, 170); g.strokeRect(-8, -110, 16, 170);
@@ -448,7 +453,7 @@ register('boneco2d', {
     corre: [[], 'correndo [[de, ate]]'],
     gestos: [[], '[[de, ate, gesto]]'],
     emotes: [[], '[[de, ate, emote]]'],
-    item: ['nenhum', "objeto na mão: 'nenhum' | 'espingarda' | 'papel' | 'maleta' | 'tocha' | 'bandeira' | 'microfone' | 'pa' | 'martelo'"],
+    item: ['nenhum', "objeto na mão: 'nenhum' | 'espingarda' | 'papel' | 'maleta' | 'tocha' | 'bandeira' | 'estandarte' (cruz de Cristo, Portugal antigo) | 'microfone' | 'pa' | 'martelo'"],
     lado: ['auto', "'auto' (vira para onde anda) | 1 (olha p/ direita da tela) | -1 (esquerda)"],
     seed: [1, 'muda o piscar e o balanço'],
   },

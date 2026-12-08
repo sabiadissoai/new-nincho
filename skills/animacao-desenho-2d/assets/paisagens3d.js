@@ -254,7 +254,7 @@ function chapada(r, w, d, h, topo = '#7f9b4c') {
     p.setXYZ(i, x * w, (y + 0.5) * h, z * d);
     const yy = y + 0.5;
     C.set(yy > 0.97 ? topo : faixas[Math.floor(yy * 7 + nn(a, yy * 3) * 2) % faixas.length]);
-    if (yy < 0.25) C.lerp(new THREE.Color('#8f7d4a'), 0.5);
+    if (yy < 0.6) C.lerp(new THREE.Color(yy < 0.3 ? '#7a8f45' : '#8c8a4a'), 0.8 - yy * 0.6);
     cores[i * 3] = C.r; cores[i * 3 + 1] = C.g; cores[i * 3 + 2] = C.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
@@ -265,13 +265,13 @@ function chapada(r, w, d, h, topo = '#7f9b4c') {
 }
 
 // ---------- horizonte: anel de chapadas + serras azuladas ----------
-function horizonte(g, r, relevo, { rmin = 170, rmax = 300, n = 16, topo = '#7f9b4c', evita = null, serra = true } = {}) {
+function horizonte(g, r, relevo, { rmin = 170, rmax = 300, n = 16, topo = '#7f9b4c', evita = null, serra = true, hmul = 1 } = {}) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + (r() - 0.5) * 0.25;
     const d = rmin + r() * (rmax - rmin);
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (evita && !evita(x, z)) continue;
-    const w = 30 + r() * 40, dd = 18 + r() * 22, h = 22 + r() * 30;
+    const w = 30 + r() * 40, dd = 18 + r() * 22, h = (22 + r() * 30) * hmul;
     const m = new THREE.Mesh(chapada(r, w, dd, h, topo), matV());
     m.position.set(x, relevo(x, z) - 3, z);
     m.rotation.y = -a + Math.PI / 2 + (r() - 0.5) * 0.6;
@@ -403,6 +403,7 @@ register('paisagem_cerrado', {
     cerca: [true, 'cerca de arame ao lado da estrada'],
     densidade: [1, 'multiplica a quantidade de mato'],
     aves: [4, 'urubus planando'],
+    alturaChapadas: [0.7, 'multiplica a altura das chapadas do horizonte'],
     seed: [1, 'semente'],
   },
   variants: { ralo: { densidade: 0.55 }, sem_estrada: { estrada: [] } },
@@ -450,7 +451,7 @@ register('paisagem_cerrado', {
     }
     const d = p.densidade ?? 1;
     cerradoMato(g, r, relevo, ok2, { arvores: Math.round(300 * d), moitas: Math.round(520 * d), tufos: Math.round(3200 * d), cupins: Math.round(70 * d), pedras: Math.round(90 * d), buritis: { de: [-150, -60], para: [-40, -150], n: 26 } });
-    horizonte(g, r, relevo, { rmin: 150, rmax: 215, n: 26 });
+    horizonte(g, r, relevo, { rmin: 150, rmax: 215, n: 26, hmul: p.alturaChapadas });
     const voa = p.aves ? aves(g, r, p.aves, [10, -60]) : null;
     let pronto = false;
     g.userData.update = (t) => {
@@ -869,5 +870,447 @@ register('paisagem_rio_antigo', {
     g.userData.update = () => {
       if (!pronto) { pronto = true; g.traverse((o) => { if (o.userData.semSombra) { o.castShadow = false; o.receiveShadow = false; } if (o.userData.semSombraPropria) o.castShadow = false; }); }
     };
+  },
+});
+
+// ---------- naus (caravelas/naus portuguesas) ----------
+function velaTex() {
+  if (!temDOM) return null;
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 128;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(120,100,70,0.35)'; g.lineWidth = 2;
+  for (let x = 16; x < 128; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
+  // cruz da Ordem de Cristo (vermelha com miolo branco)
+  g.fillStyle = '#c0261f';
+  g.fillRect(52, 22, 24, 84); g.fillRect(22, 52, 84, 24);
+  g.fillStyle = '#f3ead2';
+  g.fillRect(61, 30, 6, 68); g.fillRect(30, 61, 68, 6);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let _velaTex = null;
+function nau(r, escala = 1) {
+  const g = new THREE.Group();
+  const madeira = '#6b4423', clara = '#8a5a30';
+  const casco = new THREE.BoxGeometry(14, 3, 4.4, 14, 2, 2).toNonIndexed();
+  casco.deleteAttribute('uv');
+  const p = casco.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const proa = x > 3 ? 1 - ((x - 3) / 4) * 0.85 : 1;
+    const fundo = y < 0 ? 0.55 : 1;
+    p.setXYZ(i, x + (y > 0 && x > 5 ? 0.6 : 0), y + (y > 0 ? Math.abs(x) * 0.06 : 0), z * proa * fundo);
+  }
+  casco.computeVertexNormals();
+  const cores = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
+    C.set(y > 1.05 && y < 1.5 ? '#e9dcb8' : y < -0.6 ? '#3b2616' : madeira);
+    for (let k = 0; k < 3; k++) { cores[(i + k) * 3] = C.r; cores[(i + k) * 3 + 1] = C.g; cores[(i + k) * 3 + 2] = C.b; }
+  }
+  casco.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+  const partes = [
+    casco,
+    peca(new THREE.BoxGeometry(4, 2.4, 4.2), clara, { pos: [-5.2, 2.6, 0] }),
+    peca(new THREE.BoxGeometry(4.2, 0.25, 4.4), '#4a2e18', { pos: [-5.2, 3.9, 0] }),
+    peca(new THREE.BoxGeometry(2.8, 1.4, 3.2), clara, { pos: [4.6, 2.2, 0] }),
+    peca(new THREE.CylinderGeometry(0.12, 0.08, 3.5, 5), madeira, { pos: [8.2, 2.4, 0], rot: [0, 0, -1.1] }),
+  ];
+  // canhõezinhos (janelas pretas)
+  for (let k = -4; k <= 2; k += 2) for (const s of [-1, 1]) partes.push(peca(new THREE.BoxGeometry(0.5, 0.4, 0.1), '#1d1410', { pos: [k, 0.7, s * 2.18] }));
+  const mastros = [[-1, 15], [3.2, 12.5], [-5.6, 9]];
+  for (const [x, h] of mastros) partes.push(peca(new THREE.CylinderGeometry(0.14, 0.22, h, 6), '#5a3a20', { pos: [x, h / 2 + 1, 0] }));
+  const m = new THREE.Mesh(junta(partes), matV());
+  g.add(m);
+  if (!_velaTex) _velaTex = velaTex();
+  const matVela = new THREE.MeshStandardMaterial({ map: _velaTex, color: _velaTex ? '#ffffff' : '#f3ead2', side: THREE.DoubleSide, roughness: 0.9 });
+  for (const [x, h] of mastros) {
+    for (const [y0, w, a] of [[h * 0.42, h * 0.5, h * 0.3], [h * 0.8, h * 0.36, h * 0.2]]) {
+      const v = new THREE.PlaneGeometry(0.1, 1, 1, 6);
+      const pv = v.attributes.position;
+      for (let i = 0; i < pv.count; i++) { const yy = pv.getY(i); pv.setX(i, Math.cos(yy * Math.PI) * 0.9); }
+      v.scale(1, a, 1);
+      const vela = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 6), matVela);
+      const pg = vela.geometry.attributes.position;
+      for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); pg.setZ(i, Math.cos(yy * Math.PI) * 0.35); }
+      vela.geometry.computeVertexNormals();
+      vela.scale.set(w * 0.55, a, 1);
+      vela.rotation.y = Math.PI / 2;
+      vela.position.set(x + 0.4, y0 + 1, 0);
+      g.add(vela);
+    }
+  }
+  // bandeirola no topo
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.6), new THREE.MeshStandardMaterial({ color: '#c0261f', side: THREE.DoubleSide }));
+  band.position.set(0, 16.4, 0);
+  band.geometry.translate(1, 0, 0);
+  g.add(band);
+  g.scale.setScalar(escala);
+  g.userData.semSombraTudo = false;
+  return g;
+}
+function frota(g, r, lista) {
+  const naus = lista.map(([x, z, giro, esc]) => { const n = nau(r, esc ?? 1); n.position.set(x, 0, z); n.rotation.y = giro ?? 0; g.add(n); return { n, fase: r() * 6, y0: 0 }; });
+  return (t) => { for (const o of naus) { o.n.position.y = Math.sin(t * 0.9 + o.fase) * 0.15 * o.n.scale.x; o.n.rotation.z = Math.sin(t * 0.7 + o.fase) * 0.025; o.n.rotation.x = Math.sin(t * 0.55 + o.fase * 2) * 0.02; } };
+}
+function marPlano(g, z0, cor = '#2f8fc4', largura = 1600, prof = 700) {
+  const mar = new THREE.Mesh(new THREE.PlaneGeometry(largura, prof, 1, 1), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.55, metalness: 0.05 }));
+  mar.rotation.x = -Math.PI / 2;
+  mar.position.set(0, 0.04, z0 - prof / 2);
+  mar.userData.semSombra = true;
+  g.add(mar);
+  return mar;
+}
+const COQUEIRO = () => junta([
+  haste([0, 0, 0], [0.8, 4, 0.2], 0.28, 0.22, '#9a7a55', 6), haste([0.8, 4, 0.2], [1.2, 8.5, 0.3], 0.22, 0.18, '#9a7a55', 6),
+  ...Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return peca(new THREE.ConeGeometry(0.5, 3.6, 4), k % 2 ? '#4f9a44' : '#5fae4e', { pos: [1.2 + Math.cos(a) * 1.5, 8.4, 0.3 + Math.sin(a) * 1.5], rot: [Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35], esc: [1, 1, 0.22] }); }),
+  peca(new THREE.IcosahedronGeometry(0.35, 0), '#6b8f3a', { pos: [1.2, 8.1, 0.3] }),
+]);
+
+// ---------- PAISAGEM: porto colonial (Salvador, séculos XVI–XVIII) ----------
+register('paisagem_porto_colonial', {
+  category: 'paisagens',
+  label: 'Porto colonial na baía (Salvador)',
+  description: 'Praia de areia com a baía e naus portuguesas ancoradas balançando (velas com a cruz vermelha), trapiche de madeira, e atrás uma escarpa verde com a cidade alta no topo (igrejas, sobrados, muralha). cidade=0 mostra só mata, praia e as primeiras cabanas (a fundação); cidade=1 a cidade pronta, com armazéns e caixas de açúcar na cidade baixa. O mar fica para -Z; a escarpa para +Z.',
+  params: {
+    livre: [[[0, 0, 4]], 'círculos [x,z,raio] sem nada alto'],
+    cidade: [1, '0 = fundação (só mata e cabanas), 1 = cidade pronta'],
+    praia: [-6, 'z da linha da água (mar para -Z)'],
+    escarpa: [26, 'z do pé da escarpa (cidade alta para +Z)'],
+    estilo: ['salvador', "'salvador' (escarpa com cidade alta) | 'rio' (cais plano com sobrados, igreja e morros de granito do outro lado da baía)"],
+    naus: [null, 'naus paradas balançando [[x, z, giro, escala], ...] (null = frota padrão; [] = nenhuma)'],
+    seed: [6, 'semente'],
+  },
+  variants: { fundacao: { cidade: 0 } },
+  make(g, p) {
+    const r = sorteio(p.seed);
+    const ok = criaLivre(p.livre, 0);
+    const zA = p.praia, zE = p.escarpa;
+    chaoMalha(g, {
+      seed: p.seed, relevo: () => 0, livre: [], paleta: [[0.5, '#e8d6a0'], [1, '#dcc78c']], tons: ['#b9a26a', '#fff4d0', '#c8b07a'],
+      faixas: [(x, z) => (z > zE - 8 && p.estilo !== 'rio' ? ['#7fae55', 0.85] : z > zA + 10 ? [p.estilo === 'rio' ? '#b3ab9b' : '#c9b98a', p.estilo === 'rio' ? 0.9 : 0.5] : z < zA + 1.5 ? ['#c9b78a', 0.6] : null)],
+    });
+    marPlano(g, zA);
+    // espuma na beira
+    const esp = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1.2), new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.7, depthWrite: false }));
+    esp.rotation.x = -Math.PI / 2; esp.position.set(0, 0.06, zA + 0.3); esp.userData.semSombra = true; g.add(esp);
+    const rio = p.estilo === 'rio';
+    const alt = 30;
+    if (!rio) {
+    // escarpa: muralha verde subindo até a cidade alta
+    const esc = new THREE.PlaneGeometry(600, alt * 1.25, 120, 10).toNonIndexed();
+    esc.deleteAttribute('uv');
+    const pe = esc.attributes.position, nn = ruido(p.seed + 9);
+    const cores = new Float32Array(pe.count * 3);
+    for (let i = 0; i < pe.count; i++) {
+      const x = pe.getX(i), y = pe.getY(i) + (alt * 1.25) / 2;
+      const k = y / (alt * 1.25);
+      pe.setXYZ(i, x, Math.min(alt, y * 0.95), zE + k * 14 + (nn(x / 20, k * 3) - 0.5) * 6);
+    }
+    for (let i = 0; i < pe.count; i += 3) {
+      const y = (pe.getY(i) + pe.getY(i + 1) + pe.getY(i + 2)) / 3, x = pe.getX(i);
+      C.set(nn(x / 9, y / 6) > 0.62 ? '#9a8f80' : y > alt - 1 ? '#6fa04a' : ['#3f7f3f', '#4f8f45', '#5a9a48'][Math.floor(nn(x / 4, y / 4) * 3) % 3]);
+      for (let k = 0; k < 3; k++) { cores[(i + k) * 3] = C.r; cores[(i + k) * 3 + 1] = C.g; cores[(i + k) * 3 + 2] = C.b; }
+    }
+    esc.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+    esc.computeVertexNormals();
+    const mE = new THREE.Mesh(esc, matV({ side: THREE.DoubleSide }));
+    mE.userData.semSombra = true;
+    g.add(mE);
+    // topo plano da cidade alta
+    const topo = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), new THREE.MeshStandardMaterial({ color: '#7fae55', roughness: 1 }));
+    topo.rotation.x = -Math.PI / 2; topo.position.set(0, alt - 0.05, zE + 14 + 150); topo.userData.semSombra = true; g.add(topo);
+    // mata na escarpa e no topo
+    const mata = peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45');
+    const arvs = [];
+    for (let i = 0; i < 420; i++) {
+      const x = (r() - 0.5) * 400, k = r();
+      const z = zE + k * 14 + 1 + (r() - 0.5) * 3, y = k * alt;
+      if (p.cidade > 0.5 && k > 0.85 && Math.abs(x) < 70) continue;
+      arvs.push({ x, y, z, s: 1.6 + r() * 2.2, sy: 1.4 + r() * 1.6, cor: ['#ffffff', '#d8ecd0', '#c8e0c0', '#e8f0c8'][i % 4] });
+    }
+    espalha(g, mata, arvs, { sombra: false });
+    }
+    // coqueiros na praia
+    const coq = [];
+    for (let i = 0; i < 26; i++) { const x = -80 + i * 6.5 + (r() - 0.5) * 3, z = zA + 8 + r() * 6; if (ok(x, z, 2)) coq.push({ x, y: 0, z, s: 0.8 + r() * 0.35, ry: r() * 6 }); }
+    espalha(g, COQUEIRO(), coq);
+    const anima = [];
+    // naus na baía
+    anima.push(frota(g, r, p.naus || [[-24, zA - 34, 0.3, 1], [18, zA - 52, -0.4, 1.1], [-60, zA - 90, 0.1, 1], [55, zA - 120, 2.6, 0.9], [0, zA - 170, 1.2, 0.9]]));
+    // ilha baixa do outro lado da baía (horizonte)
+    // outra margem da baía (ilha comprida e morros baixos) tapando o horizonte
+    const morro = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    const margem = [];
+    for (let i = 0; i < 46; i++) {
+      const a = -1.5 + (i / 45) * 3, d = 185 + r() * 40;
+      margem.push({ x: Math.sin(a) * d, y: -1, z: zA - Math.cos(a) * d, s: 30 + r() * 24, sy: 20 + r() * 14, ry: r() * 6, cor: ['#7faa72', '#8fb57a', '#76a06c'][i % 3] });
+    }
+    espalha(g, peca(morro, '#ffffff'), margem.map((m) => ({ ...m })), { sombra: false });
+    const mata2 = [];
+    for (let i = 0; i < 160; i++) { const a = -1.4 + r() * 2.8, d = 178 + r() * 30; mata2.push({ x: Math.sin(a) * d, y: 1 + r() * 4, z: zA - Math.cos(a) * d, s: 5 + r() * 4, sy: 4 + r() * 3, ry: r() * 6, cor: '#c8e0c0' }); }
+    espalha(g, peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45'), mata2, { sombra: false });
+    if (rio) for (const [mx, mz, w, h] of [[-95, -205, 38, 80], [-30, -250, 50, 52], [62, -215, 30, 96], [150, -235, 60, 62], [-210, -235, 70, 55]]) {
+      const m = new THREE.Mesh(morroGranito(r, w, h), matV());
+      m.position.set(mx, -2, zA + mz); m.userData.semSombra = true; g.add(m);
+    }
+    const caisCaixas = () => {
+      const caixas = [];
+      for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 60, z = zA + 3 + r() * 9; if (ok(x, z, 0.8)) caixas.push({ x, y: 0, z, s: 0.7 + r() * 0.3, ry: r() * 0.4 }); }
+      espalha(g, junta([peca(new THREE.BoxGeometry(1, 0.8, 0.8), '#b38a55', { pos: [0, 0.4, 0] }), peca(new THREE.BoxGeometry(1.02, 0.12, 0.82), '#6b4a2a', { pos: [0, 0.55, 0] })]), caixas);
+      const trap = [];
+      for (let z = zA + 2; z > zA - 34; z -= 1.6) trap.push({ x: 14, y: 0, z, s: 1 });
+      espalha(g, junta([peca(new THREE.BoxGeometry(4, 0.25, 1.5), '#8a6a42', { pos: [0, 1.4, 0] }), peca(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 5), '#5a3a20', { pos: [-1.8, 0.2, 0] }), peca(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 5), '#5a3a20', { pos: [1.8, 0.2, 0] })]), trap.filter((o) => ok(o.x, o.z, 1)));
+    };
+    if (p.cidade <= 0.5) {
+      // fundação: cabanas de palha e paliçada sendo erguida
+      const cabana = junta([peca(new THREE.CylinderGeometry(1.6, 1.6, 1.6, 8), '#a7845a', { pos: [0, 0.8, 0] }), peca(new THREE.ConeGeometry(2.2, 2.2, 8), '#c9a75e', { pos: [0, 2.6, 0] })]);
+      espalha(g, cabana, [[-14, zA + 14], [-8, zA + 17], [10, zA + 15], [16, zA + 18]].filter(([x, z]) => ok(x, z, 2)).map(([x, z]) => ({ x, y: 0, z, s: 1, ry: r() })));
+      const estacas = [];
+      for (let x = -30; x <= 30; x += 0.7) estacas.push({ x, y: 0, z: zE - 3 + Math.sin(x * 0.2) * 0.4, s: 1, sy: 0.8 + r() * 0.4 });
+      espalha(g, peca(new THREE.CylinderGeometry(0.16, 0.18, 3, 5), '#7a5a3a', { pos: [0, 1.5, 0] }), estacas.filter((e) => ok(e.x, e.z, 0.5)));
+    } else if (rio) {
+      // cais do Rio: fileira de sobrados de frente para o mar, igreja e palmeiras-imperiais
+      const coresR = ['#e9c46a', '#f4a6a0', '#a8d0e6', '#f1e3c6', '#c6e2b5', '#f2b880', '#d7b9e0'];
+      let x = -80;
+      while (x < 80) {
+        const geo = sobradoColonial(r, coresR[Math.floor(r() * coresR.length)], r() < 0.35 ? 3 : 2);
+        geo.computeBoundingBox();
+        const w = geo.boundingBox.max.x - geo.boundingBox.min.x - 1.2;
+        if (Math.abs(x + w / 2 + 18) > 9) { const m = new THREE.Mesh(geo, matV()); m.position.set(x + w / 2, 0, zE); m.rotation.y = Math.PI; g.add(m); }
+        x += w + 0.05;
+      }
+      const ig = new THREE.Mesh(junta([
+        peca(new THREE.BoxGeometry(10, 9, 14), '#f6f2e6', { pos: [0, 4.5, 0] }),
+        peca(new THREE.BoxGeometry(3.2, 18, 3.2), '#f6f2e6', { pos: [-3.4, 9, 6] }), peca(new THREE.BoxGeometry(3.2, 18, 3.2), '#f6f2e6', { pos: [3.4, 9, 6] }),
+        peca(new THREE.ConeGeometry(2.2, 3.5, 4), '#3f6f5a', { pos: [-3.4, 19.7, 6], rot: [0, Math.PI / 4, 0] }), peca(new THREE.ConeGeometry(2.2, 3.5, 4), '#3f6f5a', { pos: [3.4, 19.7, 6], rot: [0, Math.PI / 4, 0] }),
+        peca(new THREE.BoxGeometry(2, 3.4, 0.2), '#5a3b22', { pos: [0, 1.7, 7.05] }),
+      ]), matV());
+      ig.position.set(-18, 0, zE + 4); ig.rotation.y = Math.PI; g.add(ig);
+      const mataR = [];
+      for (let i = 0; i < 140; i++) mataR.push({ x: (r() - 0.5) * 320, y: 2, z: zE + 30 + r() * 60, s: 4 + r() * 3, sy: 4 + r() * 3, cor: ['#ffffff', '#d8ecd0', '#c8e0c0'][i % 3] });
+      espalha(g, peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45'), mataR, { sombra: false });
+      for (const [mx, mz, w, h] of [[-60, 120, 40, 60], [40, 150, 50, 75]]) { const m = new THREE.Mesh(morroGranito(r, w, h), matV()); m.position.set(mx, -2, zE + mz); m.userData.semSombra = true; g.add(m); }
+      caisCaixas();
+    } else {
+      // cidade alta: sobrados, igrejas e muralha
+      const cores = ['#f1e3c6', '#e9c46a', '#f4a6a0', '#a8d0e6', '#ffffff', '#f2b880'];
+      for (let i = 0; i < 22; i++) {
+        const m = new THREE.Mesh(sobradoColonial(r, cores[i % cores.length], 2 + (i % 3 === 0 ? 1 : 0)), matV());
+        m.position.set(-75 + i * 7 + r() * 1.5, alt, zE + 15 + (i % 2) * 2);
+        m.rotation.y = Math.PI * 0 + (r() - 0.5) * 0.1;
+        m.userData.semSombra = true;
+        g.add(m);
+      }
+      const igreja = (x, z, h) => { const ig = new THREE.Mesh(junta([
+        peca(new THREE.BoxGeometry(12, 11, 16), '#f6f2e6', { pos: [0, 5.5, 0] }),
+        peca(new THREE.BoxGeometry(3.4, h, 3.4), '#f6f2e6', { pos: [-4.3, h / 2, -6.4] }), peca(new THREE.BoxGeometry(3.4, h, 3.4), '#f6f2e6', { pos: [4.3, h / 2, -6.4] }),
+        peca(new THREE.ConeGeometry(2.3, 4, 4), '#c0532f', { pos: [-4.3, h + 2, -6.4], rot: [0, Math.PI / 4, 0] }), peca(new THREE.ConeGeometry(2.3, 4, 4), '#c0532f', { pos: [4.3, h + 2, -6.4], rot: [0, Math.PI / 4, 0] }),
+        peca(new THREE.ConeGeometry(9, 4, 4), '#c0532f', { pos: [0, 13, 0], rot: [0, Math.PI / 4, 0], esc: [0.9, 1, 1.25] }),
+        peca(new THREE.BoxGeometry(2.4, 4, 0.2), '#5a3b22', { pos: [0, 2, -8.05] }),
+      ]), matV()); ig.position.set(x, alt, z); ig.rotation.y = Math.PI; ig.userData.semSombra = true; g.add(ig); };
+      igreja(-30, zE + 24, 22); igreja(36, zE + 22, 19);
+      // muralha/forte na borda
+      const mur = new THREE.Mesh(junta([peca(new THREE.BoxGeometry(160, 3, 1.6), '#d8cfba', { pos: [0, 1.5, 0] }), ...Array.from({ length: 40 }, (_, k) => peca(new THREE.BoxGeometry(1.2, 1, 1.7), '#d8cfba', { pos: [-79 + k * 4, 3.4, 0] }))]), matV());
+      mur.position.set(0, alt - 1, zE + 13); mur.userData.semSombra = true; g.add(mur);
+      // cidade baixa: armazéns, trapiche e caixas de açúcar
+      for (let i = 0; i < 10; i++) {
+        const x = -60 + i * 13 + r() * 2, z = zE - 6;
+        if (!ok(x, z, 6)) continue;
+        const m = new THREE.Mesh(junta([peca(new THREE.BoxGeometry(11, 5, 7), cores[(i + 2) % cores.length], { pos: [0, 2.5, 0] }), peca(new THREE.ConeGeometry(7, 2.4, 4), '#c0532f', { pos: [0, 6.2, 0], rot: [0, Math.PI / 4, 0], esc: [1.05, 1, 0.7] }), peca(new THREE.BoxGeometry(2.4, 3.2, 0.2), '#5a3b22', { pos: [0, 1.6, -3.55] })]), matV());
+        m.position.set(x, 0, z); g.add(m);
+      }
+      caisCaixas();
+    }
+    const voa = aves(g, r, 3, [0, zA - 40]);
+    let pronto = false;
+    g.userData.update = (t) => {
+      if (!pronto) { pronto = true; g.traverse((o) => { if (o.userData.semSombra) { o.castShadow = false; o.receiveShadow = false; } if (o.userData.semSombraPropria) o.castShadow = false; }); }
+      for (const f of anima) f(t);
+      voa(t);
+    };
+  },
+});
+
+// ---------- PAISAGEM: cidade do interior (Goiás, anos 1950) ----------
+function casaTerrea(r, cor, w = 7) {
+  const d = 7, h = 3.6;
+  const ps = [peca(new THREE.BoxGeometry(w, h, d), cor, { pos: [0, h / 2, 0] }),
+    peca(new THREE.BoxGeometry(w + 0.1, 0.5, d + 0.1), '#e8e0cc', { pos: [0, 0.25, 0] }),
+    peca(new THREE.ConeGeometry(Math.hypot(w, d) / 2 + 0.5, 2, 4), '#b5532f', { pos: [0, h + 1, 0], rot: [0, Math.PI / 4, 0], esc: [w / Math.hypot(w, d) * 1.41, 1, d / Math.hypot(w, d) * 1.41] })];
+  const n = Math.max(2, Math.floor(w / 2.2));
+  for (let k = 0; k < n; k++) {
+    const x = -w / 2 + (k + 0.5) * (w / n), porta = k === 0;
+    ps.push(peca(new THREE.BoxGeometry(1.1, porta ? 2.3 : 1.4, 0.12), porta ? '#6b3f22' : ['#2f6f9a', '#3f7f5a', '#9a3a2a'][Math.floor(r() * 3)], { pos: [x, porta ? 1.15 : 1.9, d / 2 + 0.05] }));
+  }
+  return junta(ps);
+}
+register('paisagem_cidade_interior', {
+  category: 'paisagens',
+  label: 'Cidade do interior (Goiás, anos 1950)',
+  description: 'Praça de terra com árvores, casario térreo colorido em volta (telhado de barro, janelas coloridas), igreja matriz branca de uma torre no fundo (-Z), postes de madeira com fios, um jipe e um caminhão antigos, cerrado e serra no horizonte. A praça é a área livre em volta da origem; o casario começa em raio ~14 m.',
+  params: {
+    livre: [[[0, 0, 4]], 'círculos [x,z,raio] sem nada alto'],
+    raioPraca: [14, 'metade do lado da praça'],
+    seed: [7, 'semente'],
+  },
+  make(g, p) {
+    const r = sorteio(p.seed);
+    const R = p.raioPraca;
+    const relevo = criaRelevo(p.seed, 90, 4);
+    const ok = criaLivre(p.livre, 0);
+    chaoMalha(g, {
+      seed: p.seed, relevo, livre: [], paleta: [[0.45, '#c08a5a'], [0.7, '#b57a4a'], [1, '#a9a05a']], tons: ['#7a4a2a', '#e8c9a0', '#8a7040'],
+      faixas: [(x, z) => (Math.max(Math.abs(x), Math.abs(z)) > R + 12 ? ['#a69c52', suave(R + 12, R + 40, Math.max(Math.abs(x), Math.abs(z))) * 0.8] : null)],
+    });
+    const cores = ['#f2e2bf', '#f4a6a0', '#a8d0e6', '#e9c46a', '#c6e2b5', '#ffffff', '#f2b880', '#d7b9e0'];
+    const casas = [];
+    // três lados da praça (o quarto é a igreja ao fundo)
+    for (const lado of ['esq', 'dir', 'frente']) {
+      for (let k = -3; k <= 3; k++) {
+        const w = 6 + r() * 2.5;
+        let x, z, ry;
+        if (lado === 'esq') { x = -R - 5; z = k * 8.5; ry = Math.PI / 2; }
+        else if (lado === 'dir') { x = R + 5; z = k * 8.5; ry = -Math.PI / 2; }
+        else { x = k * 8.5; z = R + 9; ry = Math.PI; }
+        if (!ok(x, z, 3)) continue;
+        const m = new THREE.Mesh(casaTerrea(r, cores[Math.floor(r() * cores.length)], w), matV());
+        m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); casas.push(m);
+      }
+    }
+    // fundo: casario dos dois lados da igreja
+    for (let k = -4; k <= 4; k++) {
+      if (Math.abs(k) < 1) continue;
+      const x = k * 8.5, z = -R - 8;
+      if (!ok(x, z, 3)) continue;
+      const m = new THREE.Mesh(casaTerrea(r, cores[Math.floor(r() * cores.length)], 6.5 + r() * 2), matV());
+      m.position.set(x, 0, z); g.add(m);
+    }
+    // igreja matriz
+    const ig = new THREE.Mesh(junta([
+      peca(new THREE.BoxGeometry(11, 9, 18), '#eee3cc', { pos: [0, 4.5, 0] }),
+      peca(new THREE.ConeGeometry(9.2, 3.6, 4), '#b5532f', { pos: [0, 10.8, 0], rot: [0, Math.PI / 4, 0], esc: [0.85, 1, 1.4] }),
+      peca(new THREE.BoxGeometry(4, 17, 4), '#eee3cc', { pos: [0, 8.5, 9] }),
+      peca(new THREE.ConeGeometry(2.9, 4.5, 4), '#3f6f9a', { pos: [0, 19.2, 9], rot: [0, Math.PI / 4, 0] }),
+      peca(new THREE.BoxGeometry(0.2, 1.6, 0.2), '#d9b23a', { pos: [0, 22.2, 9] }), peca(new THREE.BoxGeometry(1, 0.2, 0.2), '#d9b23a', { pos: [0, 22.4, 9] }),
+      peca(new THREE.BoxGeometry(2.4, 3.6, 0.2), '#6b3f22', { pos: [0, 1.8, 11.05] }),
+      peca(new THREE.BoxGeometry(1.2, 1.4, 0.2), '#3f6f9a', { pos: [0, 13, 11.05] }),
+      peca(new THREE.BoxGeometry(14, 0.5, 6), '#e0d8c4', { pos: [0, 0.25, 13] }),
+    ]), matV());
+    ig.position.set(0, 0, -R - 22);
+    g.add(ig);
+    // árvores da praça (fícus redondos) e bancos
+    const copa = junta([peca(new THREE.CylinderGeometry(0.22, 0.3, 2.2, 6), '#6b4a2a', { pos: [0, 1.1, 0] }), peca(new THREE.IcosahedronGeometry(1.9, 1), '#4f9a44', { pos: [0, 3.4, 0] }), peca(new THREE.IcosahedronGeometry(1.3, 1), '#5fae4e', { pos: [0.9, 4, 0.4] })]);
+    const arv = [];
+    for (const [x, z] of [[-R + 2, -R + 2], [R - 2, -R + 2], [-R + 2, R - 2], [R - 2, R - 2], [-R + 2, 0], [R - 2, 0], [0, R - 2], [-6, -R + 2], [6, -R + 2]]) if (ok(x, z, 2.2)) arv.push({ x, y: 0, z, s: 0.85 + r() * 0.3, ry: r() * 6 });
+    espalha(g, copa, arv);
+    // postes com fios
+    const postes = [];
+    for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) { const x = s * (R + 0.8), z = k * 8.5 + 4; if (ok(x, z, 0.6)) postes.push([x, z]); }
+    espalha(g, junta([peca(new THREE.CylinderGeometry(0.11, 0.15, 7.5, 6), '#6b4f35', { pos: [0, 3.75, 0] }), peca(new THREE.BoxGeometry(1.4, 0.12, 0.12), '#6b4f35', { pos: [0, 7.1, 0] })]), postes.map(([x, z]) => ({ x, y: 0, z, s: 1 })));
+    const fios = [];
+    for (const s of [-1, 1]) { const ps2 = postes.filter((q) => Math.sign(q[0]) === s).sort((a, b) => a[1] - b[1]); for (let i = 0; i + 1 < ps2.length; i++) for (const dx of [-0.6, 0.6]) fios.push(ps2[i][0] + dx, 7.1, ps2[i][1], ps2[i + 1][0] + dx, 7.1, ps2[i + 1][1]); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
+    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#3a3430' })));
+    // cerrado em volta e serra
+    cerradoMato(g, r, relevo, (x, z, f) => ok(x, z, f) && Math.max(Math.abs(x), Math.abs(z)) > R + 28, { rmin: R + 28, rmax: 200, arvores: 260, moitas: 260, tufos: 900, cupins: 30, pedras: 30, ipes: true });
+    horizonte(g, r, relevo, { rmin: 170, rmax: 230, n: 22, topo: '#7f9b4c', hmul: 0.6 });
+    const voa = aves(g, r, 3, [0, -30]);
+    let pronto = false;
+    g.userData.update = (t) => {
+      if (!pronto) { pronto = true; g.traverse((o) => { if (o.userData.semSombra) { o.castShadow = false; o.receiveShadow = false; } if (o.userData.semSombraPropria) o.castShadow = false; }); }
+      voa(t);
+    };
+  },
+});
+
+// ---------- objetos de época ----------
+register('acampamento_expedicao', {
+  category: 'paisagens',
+  label: 'Acampamento de expedição (século XIX)',
+  description: 'Três barracas de lona, carro de boi de madeira com rodas grandes, luneta/teodolito no tripé, caixotes, fogueira de pedras e um mastro com bandeira. Cabe em ~10×8 m; o tripé fica em [1.5, 0, 1.2].',
+  params: { seed: [8, 'semente'] },
+  make(g, p) {
+    const r = sorteio(p.seed);
+    const lona = (x, z, ry, s = 1) => {
+      const tri = new THREE.BufferGeometry();
+      const L = 3.2 * s, W = 2.4 * s, H = 1.9 * s;
+      const v = [[-L / 2, 0, -W / 2], [L / 2, 0, -W / 2], [L / 2, H, 0], [-L / 2, H, 0], [-L / 2, 0, W / 2], [L / 2, 0, W / 2]];
+      const f = [[0, 1, 2], [0, 2, 3], [4, 3, 2], [4, 2, 5], [0, 3, 4], [1, 5, 2]];
+      const pos = [];
+      for (const t of f) for (const i of t) pos.push(...v[i]);
+      tri.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      tri.computeVertexNormals();
+      const m = new THREE.Mesh(tri, new THREE.MeshStandardMaterial({ color: '#e6dcc0', roughness: 1, side: THREE.DoubleSide, flatShading: true }));
+      m.position.set(x, 0, z); m.rotation.y = ry; g.add(m);
+    };
+    lona(-3.2, -2.5, 0.2); lona(0.5, -3.4, -0.1, 1.1); lona(3.8, -2.2, -0.5);
+    // carro de boi
+    const carro = new THREE.Group();
+    carro.add(new THREE.Mesh(junta([
+      peca(new THREE.BoxGeometry(3, 0.2, 1.6), '#8a5a30', { pos: [0, 0.95, 0] }),
+      ...[-1, 1].map((s) => peca(new THREE.BoxGeometry(3, 0.5, 0.1), '#7a4a28', { pos: [0, 1.3, s * 0.78] })),
+      peca(new THREE.BoxGeometry(2.6, 0.12, 0.12), '#6b4423', { pos: [2.6, 0.9, 0] }),
+      ...[-1, 1].map((s) => peca(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 12), '#6b4423', { pos: [0, 0.75, s * 0.92], rot: [Math.PI / 2, 0, 0] })),
+      peca(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 6), '#4a2e18', { pos: [0, 0.75, 0], rot: [Math.PI / 2, 0, 0] }),
+      peca(new THREE.BoxGeometry(0.8, 0.6, 0.7), '#b38a55', { pos: [-0.6, 1.4, 0.2] }), peca(new THREE.BoxGeometry(0.7, 0.5, 0.6), '#a07a48', { pos: [0.5, 1.35, -0.2] }),
+    ]), matV()));
+    carro.position.set(-4.6, 0, 1.4); carro.rotation.y = 0.5; g.add(carro);
+    // tripé com teodolito
+    g.add(new THREE.Mesh(junta([
+      haste([1.5, 1.35, 1.2], [1.1, 0, 0.9], 0.03, 0.03, '#6b4423', 5), haste([1.5, 1.35, 1.2], [1.9, 0, 1.0], 0.03, 0.03, '#6b4423', 5), haste([1.5, 1.35, 1.2], [1.5, 0, 1.65], 0.03, 0.03, '#6b4423', 5),
+      peca(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 8), '#c9a227', { pos: [1.5, 1.45, 1.2] }),
+      peca(new THREE.CylinderGeometry(0.06, 0.08, 0.55, 8), '#c9a227', { pos: [1.5, 1.6, 1.2], rot: [0, 0, Math.PI / 2] }),
+    ]), matV()));
+    // caixotes, fogueira, mastro
+    for (const [x, z] of [[2.8, -0.6], [3.4, -0.2], [-1.6, -0.9]]) g.add(new THREE.Mesh(peca(new THREE.BoxGeometry(0.7, 0.55, 0.55), '#a07a48', { pos: [x, 0.27, z], rot: [0, r(), 0] }), matV()));
+    const fog = [];
+    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; fog.push(peca(new THREE.DodecahedronGeometry(0.16, 0), '#8f877c', { pos: [-0.8 + Math.cos(a) * 0.45, 0.1, 0.8 + Math.sin(a) * 0.45] })); }
+    fog.push(haste([-1.1, 0.1, 0.6], [-0.5, 0.25, 1.0], 0.06, 0.06, '#5a3a20', 5), haste([-0.5, 0.1, 0.5], [-1.0, 0.25, 1.0], 0.06, 0.06, '#5a3a20', 5));
+    g.add(new THREE.Mesh(junta(fog), matV()));
+    g.add(new THREE.Mesh(peca(new THREE.CylinderGeometry(0.05, 0.06, 4.2, 6), '#e8e8e8', { pos: [-2.6, 2.1, -0.6] }), matV()));
+    const tb = bandeiraTex();
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.84), new THREE.MeshStandardMaterial({ map: tb, side: THREE.DoubleSide }));
+    b.geometry.translate(0.6, 0, 0); b.position.set(-2.6, 3.7, -0.6); g.add(b);
+    g.userData.update = (t) => { b.rotation.y = Math.sin(t * 1.7) * 0.4 + 0.3; };
+  },
+});
+
+register('obelisco', {
+  category: 'paisagens',
+  label: 'Obelisco de pedra (marco)',
+  description: 'Marco de pedra: base em degraus, coluna afinando e ponta em pirâmide, com placa escura na frente (+Z). altura em metros.',
+  params: { altura: [3.8, 'altura total'], cor: ['#d9d2c2', 'cor da pedra'] },
+  make(g, p) {
+    const h = p.altura, s = h / 3.8;
+    const fuste = new THREE.CylinderGeometry(0.28 * s, 0.42 * s, h * 0.68, 4, 1);
+    g.add(new THREE.Mesh(junta([
+      peca(new THREE.BoxGeometry(1.8 * s, 0.25 * s, 1.8 * s), '#b9b1a0', { pos: [0, 0.125 * s, 0] }),
+      peca(new THREE.BoxGeometry(1.3 * s, 0.3 * s, 1.3 * s), '#c9c1b0', { pos: [0, 0.4 * s, 0] }),
+      peca(new THREE.BoxGeometry(0.95 * s, 0.55 * s, 0.95 * s), p.cor, { pos: [0, 0.82 * s, 0] }),
+      peca(fuste, p.cor, { pos: [0, 1.1 * s + h * 0.34, 0], rot: [0, Math.PI / 4, 0] }),
+      peca(new THREE.ConeGeometry(0.28 * s, 0.4 * s, 4), p.cor, { pos: [0, 1.1 * s + h * 0.68 + 0.2 * s, 0], rot: [0, Math.PI / 4, 0] }),
+      peca(new THREE.BoxGeometry(0.6 * s, 0.32 * s, 0.04), '#3a342c', { pos: [0, 0.85 * s, 0.48 * s] }),
+    ]), matV()));
+  },
+});
+
+register('nau', {
+  category: 'paisagens',
+  label: 'Nau portuguesa (séculos XVI–XIX)',
+  description: 'Nau de madeira com três mastros e velas brancas com a cruz vermelha da Ordem de Cristo, balançando na água. A proa aponta para +Z, então ela vira sozinha para onde se move (movimentos). ~15 m de comprimento com escala 1.',
+  params: { escala: [1, 'tamanho'], seed: [3, 'semente'] },
+  make(g, p) {
+    const r = sorteio(p.seed);
+    const n = nau(r, p.escala);
+    n.rotation.y = -Math.PI / 2;
+    const base = new THREE.Group();
+    base.add(n);
+    g.add(base);
+    const fase = r() * 6;
+    g.userData.update = (t) => { base.position.y = Math.sin(t * 0.9 + fase) * 0.15 * p.escala; base.rotation.z = Math.sin(t * 0.7 + fase) * 0.025; base.rotation.x = Math.sin(t * 0.55 + fase * 2) * 0.02; };
   },
 });

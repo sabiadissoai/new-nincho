@@ -146,7 +146,7 @@ export const soco = (de, ate, para = 1.12) => ({ tipo: 'zoom', de, ate, para });
 
 // ---------- paisagens 3D (assets paisagem_*) ----------
 // Raio "livre" aproximado de cada asset (nada alto da paisagem nasce em cima dele).
-const RAIO_ASSET = { predio_estrutura: 11, guindaste: 5, caminhao_cacamba: 5, betoneira: 5, escavadeira: 6, casa_obra: 6, mapa2d: 9, monte: 3, casa_colonial: 7, casa_simples: 6 };
+const RAIO_ASSET = { nau: 9, acampamento_expedicao: 6, obelisco: 1.6, predio_estrutura: 11, guindaste: 5, caminhao_cacamba: 5, betoneira: 5, escavadeira: 6, casa_obra: 6, mapa2d: 9, monte: 3, casa_colonial: 7, casa_simples: 6 };
 // Objeto de paisagem com livre:"auto" — preencha com liberarPaisagens(cenas) depois de montar as cenas.
 export const paisagem = (tipo, params = {}, id = 'paisagem') => ({ id, asset: `paisagem_${tipo}`, pos: [0, 0, 0], params: { livre: 'auto', ...params } });
 // Calcula, em cada cena, os círculos livres: o caminho da câmera até o alvo (para nada tapar a ação) e a área de cada objeto.

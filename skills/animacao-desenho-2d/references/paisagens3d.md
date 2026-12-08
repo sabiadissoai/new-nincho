@@ -9,12 +9,16 @@ No gerador: `paisagem(tipo, params)` (de `ajudantes.mjs`) cria o objeto com `liv
 | `paisagem_cerrado` | campo, sertão, interior, "meio do nada", estrada de terra | `estrada` (pontos [x,z] ou `[]`), `cerca`, `clareira` (terra vermelha na área livre), `densidade` (0,55 = ralo), `aves`, `seed` |
 | `paisagem_obra` | cidade sendo construída, canteiro, mutirão | `progresso` 0..1 (esqueleto → andaime → fachada), `congresso` [x,z] ou `null` (silhueta ao fundo), `aves` |
 | `paisagem_esplanada` | capital pronta, festa cívica, governo | `congresso` [x,z] (centro da plataforma; torres 16×escala m atrás), `escalaCongresso`, `ministerios`, `aves` |
-| `paisagem_rio_antigo` | século XIX, império, cidade colonial à beira-mar | `fundo` (z da fileira de sobrados; −14 a −20 mostra telhados e morros) |
+| `paisagem_rio_antigo` | século XIX, império, cidade colonial à beira-mar (rua) | `fundo` (z da fileira de sobrados; −14 a −20 mostra telhados e morros) |
+| `paisagem_porto_colonial` | praia/porto colonial com naus (Salvador 1549, cais do Rio 1808, descobrimento, pirataria) | `cidade` 0 (fundação: mata, cabanas, paliçada) ou 1 (cidade pronta), `estilo` `'salvador'` (escarpa com cidade alta) ou `'rio'` (cais plano com sobrados e morros de granito), `praia` (z da água, mar para −Z), `escarpa` (z do fundo), `naus` [[x,z,giro,escala]] |
+| `paisagem_cidade_interior` | cidade pequena do interior, comício, festa de praça, anos 1930–1960 | `raioPraca` (metade do lado da praça; casario começa ~5 m depois) |
 
 O que cada uma tem:
 - **Cerrado**: capim seco/verde e terra vermelha em manchas, árvores tortas (5 formatos), ipês amarelos e roxos, moitas, ~3 mil tufos de capim, cupinzeiros, pedras, vereda de buritis, estrada de terra com trilhas de pneu e cerca de arame, urubus planando, anel de chapadas vermelhas de topo verde (150–215 m, com névoa de distância) e serras azuladas (~500 m).
 - **Obra**: chão de terra vermelha com marcas de pneu, grade de blocos de superquadra em vários estágios, guindastes com lança girando, barracões de tábua, montes de terra, pilhas de madeira, postes, caixas d'água, Congresso em obra no horizonte e cerrado + chapadas em volta.
 - **Esplanada**: gramado, avenidas largas, 22 ministérios de vidro verde, mastros com bandeiras balançando, árvores, Congresso (torres + cúpula + "prato"), lago azul atrás, outra margem com cerrado e chapadas.
+- **Porto colonial**: areia, mar com espuma na beira, naus balançando, coqueiros, outra margem da baía com morros e mata (tapa o horizonte). Salvador: escarpa verde de 30 m com muralha, sobrados e duas igrejas no topo, armazéns, caixas de açúcar e trapiche embaixo. Rio: fileira de sobrados de frente para o mar, igreja de duas torres, morros de granito.
+- **Cidade do interior**: praça de terra com fícus redondos, casario térreo colorido nos três lados, igreja matriz de uma torre ao fundo (−Z), postes de madeira com fios, cerrado e chapadas baixas em volta.
 - **Rio antigo**: rua de pedra, fileira de sobrados coloridos (janelas verdes, sacadas), segunda fileira atrás, igreja de duas torres, palmeiras-imperiais, lampiões, mar e morros de granito com mata.
 
 Dicas:
@@ -23,3 +27,9 @@ Dicas:
 - Para "o nada" do cerrado, mire a câmera ao longo da estrada: ela some no horizonte entre as chapadas.
 - Para mostrar o Congresso inteiro, câmera a 70–90 m das torres ou mirando para cima (`olha` y 6–10).
 - Tema novo sem paisagem própria: componha com a mais próxima (cerrado serve para sertão e interior; obra serve para qualquer construção) e diga a limitação ao usuário. Para criar outra, siga o padrão do arquivo `paisagens3d.js` (tudo instanciado, `semSombra` no que fica longe).
+
+Objetos de época (fora das paisagens, para pôr perto da câmera):
+- `nau`: nau portuguesa com velas da cruz de Cristo, balança sozinha; proa para +Z, então ela vira para onde anda com `movimentos` (frota chegando). Para tiro de canhão, fluxos `fumaca` + `fagulha` com `origem: { ancora: '<id da nau>', desloca: [0, 1.2, 2.6] }`.
+- `acampamento_expedicao`: 3 barracas de lona, carro de boi, tripé com teodolito (em [1.5,0,1.2] local), caixotes, fogueira e mastro com bandeira.
+- `obelisco`: marco de pedra com placa (`altura`). Combine com `aparece: t` para "inauguração".
+- Item de boneco `estandarte`: bandeira branca com a cruz vermelha (Portugal antigo). O item `bandeira` é a do Brasil; não use antes de 1889.

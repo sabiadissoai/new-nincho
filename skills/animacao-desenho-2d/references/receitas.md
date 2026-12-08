@@ -57,3 +57,10 @@ Regra de bolso: um objeto sai da tela se o ângulo entre ele e a direção da c�
 - [ ] Nenhuma árvore, moita ou poste da paisagem tapando a lente.
 - [ ] Nenhum boneco atravessando objeto (o `checar_colisoes.mjs` zerou) nem parecendo transparente.
 - [ ] Última cena termina no enquadramento da primeira.
+
+## Armadilhas novas (vídeo das capitais)
+- **Áudio adiantado**: se a primeira fala não começa no segundo 0, o `amix` antigo jogava tudo para o começo. O `montar_audio.py` agora tem uma base de silêncio do tamanho do vídeo; confira com `ffprobe` que `narracao.wav` tem a duração de `falas.json`.
+- **Bolas brancas/marrons perto da câmera**: fluxos `vapor`/`poeira` com tamanho > 0,1 a menos de 5 m da câmera viram "pedras". Use poeira só longe (vento) ou bem pequena.
+- **Faíscas no rosto**: `fagulha` perto da cabeça de quem fala tapa o rosto; ponha a origem acima e atrás (y +1,5, z −1,5) ou use só o emote `brilho`.
+- **Vista de cima no 9:16**: o quadro é estreito (±11° na horizontal). Para mostrar um mapa de 12 m inteiro, a câmera precisa de ~25–30 m de altura; desloque um pouco a câmera no eixo que deve ficar "para cima" na tela.
+- **Fala de personagem que não cabe no espaço**: acelere só aquele clipe (`velocidade` 1,1–1,2 no `falas.json`) em vez de empurrar o resto do vídeo.
