@@ -56,7 +56,7 @@ function peca(geo, cor, { pos = [0, 0, 0], rot = [0, 0, 0], esc = [1, 1, 1], qua
 }
 const junta = (lista) => mergeGeometries(lista.filter(Boolean), false);
 // cilindro de a até b
-function haste(a, b, r0, r1, cor, seg = 6) {
+function haste(a, b, r0, r1, cor, seg = 12) {
   const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
   const d = vb.clone().sub(va);
   const len = d.length();
@@ -64,7 +64,7 @@ function haste(a, b, r0, r1, cor, seg = 6) {
   const meio = va.clone().add(vb).multiplyScalar(0.5);
   return peca(new THREE.CylinderGeometry(r1, r0, len, seg), cor, { pos: [meio.x, meio.y, meio.z], quat: q });
 }
-const matV = (extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, ...extra });
+const matV = (extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: false, ...extra });
 
 // muitas cópias de uma geometria; lista = [{x,y,z,s,sy,ry,rx,rz,cor}]
 function espalha(g, geo, lista, { sombra = true, mat = null } = {}) {
@@ -194,10 +194,10 @@ function arvoreTorta(r, copa, tronco = '#5d4330') {
     const pt = [pa[0] + Math.cos(a) * L, pa[1] + 0.5 + r() * 0.7, pa[2] + Math.sin(a) * L];
     pecas.push(haste(pa, pt, 0.07, 0.04, tronco, 5));
     const s = 0.75 + r() * 0.6;
-    pecas.push(peca(new THREE.IcosahedronGeometry(1, 0), copa[k % copa.length], { pos: [pt[0], pt[1] + 0.2, pt[2]], esc: [s * 1.25, s * 0.55, s * 1.15], rot: [0, r() * 3, 0] }));
+    pecas.push(peca(new THREE.IcosahedronGeometry(1, 4), copa[k % copa.length], { pos: [pt[0], pt[1] + 0.2, pt[2]], esc: [s * 1.25, s * 0.55, s * 1.15], rot: [0, r() * 3, 0] }));
   }
   const s = 1 + r() * 0.5;
-  pecas.push(peca(new THREE.IcosahedronGeometry(1, 0), copa[0], { pos: [p2[0], p2[1] + 0.35, p2[2]], esc: [s * 1.5, s * 0.6, s * 1.4], rot: [0, r() * 3, 0] }));
+  pecas.push(peca(new THREE.IcosahedronGeometry(1, 4), copa[0], { pos: [p2[0], p2[1] + 0.35, p2[2]], esc: [s * 1.5, s * 0.6, s * 1.4], rot: [0, r() * 3, 0] }));
   return junta(pecas);
 }
 function moita(r, cores) {
@@ -205,7 +205,7 @@ function moita(r, cores) {
   const n = 3 + Math.floor(r() * 3);
   for (let k = 0; k < n; k++) {
     const a = r() * 6, d = r() * 0.5, s = 0.35 + r() * 0.35;
-    pecas.push(peca(new THREE.IcosahedronGeometry(1, 0), cores[k % cores.length], { pos: [Math.cos(a) * d, s * 0.7, Math.sin(a) * d], esc: [s, s * 0.85, s], rot: [r(), r() * 3, 0] }));
+    pecas.push(peca(new THREE.IcosahedronGeometry(1, 4), cores[k % cores.length], { pos: [Math.cos(a) * d, s * 0.7, Math.sin(a) * d], esc: [s, s * 0.85, s], rot: [r(), r() * 3, 0] }));
   }
   return junta(pecas);
 }
@@ -220,27 +220,27 @@ function tufo(r, cores) {
 }
 function cupinzeiro(r) {
   const cor = (x, y) => (y > 0.9 ? '#c97b4a' : '#a9582f');
-  const pecas = [peca(new THREE.ConeGeometry(0.45, 1.5, 7), null, { pos: [0, 0.75, 0], cores: cor })];
+  const pecas = [peca(new THREE.ConeGeometry(0.45, 1.5, 16), null, { pos: [0, 0.75, 0], cores: cor })];
   for (let k = 0; k < 2; k++) {
     const a = r() * 6, h = 0.6 + r() * 0.5;
-    pecas.push(peca(new THREE.ConeGeometry(0.22, h, 6), null, { pos: [Math.cos(a) * 0.3, h / 2, Math.sin(a) * 0.3], cores: cor }));
+    pecas.push(peca(new THREE.ConeGeometry(0.22, h, 12), null, { pos: [Math.cos(a) * 0.3, h / 2, Math.sin(a) * 0.3], cores: cor }));
   }
   return junta(pecas);
 }
 function buriti(r) {
   const h = 9 + r() * 3;
-  const pecas = [peca(new THREE.CylinderGeometry(0.22, 0.3, h, 7), '#8a7458', { pos: [0, h / 2, 0] })];
+  const pecas = [peca(new THREE.CylinderGeometry(0.22, 0.3, h, 16), '#8a7458', { pos: [0, h / 2, 0] })];
   for (let k = 0; k < 11; k++) {
     const a = (k / 11) * Math.PI * 2;
-    pecas.push(peca(new THREE.ConeGeometry(0.9, 3.2, 4), k % 2 ? '#4f8a3a' : '#5d9a44', { pos: [Math.cos(a) * 1.3, h + 0.2, Math.sin(a) * 1.3], rot: [Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25], esc: [1, 1, 0.25] }));
+    pecas.push(peca(new THREE.ConeGeometry(0.9, 3.2, 8), k % 2 ? '#4f8a3a' : '#5d9a44', { pos: [Math.cos(a) * 1.3, h + 0.2, Math.sin(a) * 1.3], rot: [Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25], esc: [1, 1, 0.25] }));
   }
   return junta(pecas);
 }
-function pedra() { return peca(new THREE.DodecahedronGeometry(1, 0), '#9a8f80'); }
+function pedra() { return peca(new THREE.IcosahedronGeometry(1, 3), '#9a8f80'); }
 
 // chapada (morro de topo plano) com faixas de rocha vermelha e topo verde
 function chapada(r, w, d, h, topo = '#7f9b4c') {
-  const geo = new THREE.CylinderGeometry(1, 1.25, 1, 11, 4).toNonIndexed();
+  let geo = new THREE.CylinderGeometry(1, 1.25, 1, 28, 8);
   geo.deleteAttribute('uv');
   const p = geo.attributes.position;
   const nn = ruido(Math.floor(r() * 1000));
@@ -259,8 +259,9 @@ function chapada(r, w, d, h, topo = '#7f9b4c') {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
   geo.computeVertexNormals();
+  geo = geo.toNonIndexed();
   // saia de encosta (talude com mato)
-  const saia = peca(new THREE.CylinderGeometry(1.25, 1.9, 1, 11, 1), null, { esc: [w, h * 0.32, d], pos: [0, h * 0.16 - 0.5, 0], cores: (x, y) => (y > h * 0.25 ? '#8c8a4a' : '#7a8f45') });
+  const saia = peca(new THREE.CylinderGeometry(1.25, 1.9, 1, 28, 1), null, { esc: [w, h * 0.32, d], pos: [0, h * 0.16 - 0.5, 0], cores: (x, y) => (y > h * 0.25 ? '#8c8a4a' : '#7a8f45') });
   return junta([geo, saia]);
 }
 
@@ -283,7 +284,7 @@ function horizonte(g, r, relevo, { rmin = 170, rmax = 300, n = 16, topo = '#7f9b
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + r() * 0.3;
       const d = 470 + r() * 90;
-      const s = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: cores[i % 3], roughness: 1, flatShading: true, fog: false }));
+      const s = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: cores[i % 3], roughness: 1, flatShading: false, fog: false }));
       s.scale.set(140 + r() * 120, 30 + r() * 35, 60 + r() * 40);
       s.position.set(Math.cos(a) * d, -4, Math.sin(a) * d);
       s.rotation.y = -a + Math.PI / 2;
@@ -443,7 +444,7 @@ register('paisagem_cerrado', {
             if (Math.hypot(b.x - x, b.z - z) < 3.6) for (const h of [0.55, 0.85, 1.15]) fios.push(b.x, b.y + h, b.z, x, postes[postes.length - 1].y + h, z);
           }
         }
-        espalha(g, peca(new THREE.CylinderGeometry(0.06, 0.07, 1.35, 5), '#6b4f35', { pos: [0, 0.67, 0] }), postes);
+        espalha(g, peca(new THREE.CylinderGeometry(0.06, 0.07, 1.35, 16), '#6b4f35', { pos: [0, 0.67, 0] }), postes);
         const lg = new THREE.BufferGeometry();
         lg.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
         g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#4a4440' })));
@@ -513,7 +514,7 @@ function guindasteSimples(g, r, x, y, z, h, cor = '#f2c94c') {
     peca(new THREE.BoxGeometry(6, 0.5, 0.6), cor, { pos: [-4.5, 0.6, 0] }),
     peca(new THREE.BoxGeometry(2, 1.4, 1.4), '#6d7783', { pos: [-6.5, 0.3, 0] }),
     peca(new THREE.BoxGeometry(1.3, 1.2, 1.3), '#c0392b', { pos: [0, -0.4, 0.8] }),
-    peca(new THREE.ConeGeometry(0.6, 3.2, 4), cor, { pos: [0, 2.2, 0] }),
+    peca(new THREE.ConeGeometry(0.6, 3.2, 16), cor, { pos: [0, 2.2, 0] }),
     peca(new THREE.BoxGeometry(0.06, 9, 0.06), '#2b2f34', { pos: [L - 4, -4.2, 0] }),
     peca(new THREE.BoxGeometry(0.5, 0.6, 0.4), '#d9473a', { pos: [L - 4, -8.8, 0] }),
   ];
@@ -534,11 +535,11 @@ function barracao(r, w = 12, d = 6, h = 3) {
   ];
   return junta(pecas);
 }
-function monteTerra() { return peca(new THREE.ConeGeometry(1, 1, 9, 2), null, { pos: [0, 0.5, 0], cores: (x, y) => (y > 0.7 ? '#c06a3e' : '#a9582f') }); }
+function monteTerra() { return peca(new THREE.ConeGeometry(1, 1, 24, 2), null, { pos: [0, 0.5, 0], cores: (x, y) => (y > 0.7 ? '#c06a3e' : '#a9582f') }); }
 function caixaDagua() {
   return junta([
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => haste([sx * 1.4, 0, sz * 1.4], [sx * 0.9, 9, sz * 0.9], 0.15, 0.12, '#9aa0a6', 5)),
-    peca(new THREE.CylinderGeometry(2, 2, 3, 12), '#d6d9dc', { pos: [0, 10.5, 0] }),
+    peca(new THREE.CylinderGeometry(2, 2, 3, 24), '#d6d9dc', { pos: [0, 10.5, 0] }),
     peca(new THREE.ConeGeometry(2.2, 1.2, 12), '#b0b5ba', { pos: [0, 12.6, 0] }),
   ]);
 }
@@ -559,7 +560,7 @@ function congressoGeo(prog = 1) {
   if (prog >= 0.6) {
     pecas.push(peca(new THREE.SphereGeometry(7, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#f2f4f5', { pos: [-16, 1.4, 16], esc: [1, 0.7, 1] }));
     pecas.push(peca(new THREE.SphereGeometry(9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#f2f4f5', { pos: [16, 6.4, 16], esc: [1, 0.55, 1], rot: [Math.PI, 0, 0] }));
-    pecas.push(peca(new THREE.CylinderGeometry(3, 4, 5, 12), '#e3e7ea', { pos: [16, 3.9, 16] }));
+    pecas.push(peca(new THREE.CylinderGeometry(3, 4, 5, 24), '#e3e7ea', { pos: [16, 3.9, 16] }));
   }
   return junta(pecas);
 }
@@ -613,7 +614,7 @@ register('paisagem_obra', {
     espalha(g, monteTerra(), pontos(r, 45, 8, 140, ok, 3).map((q) => ({ x: q.x, y: relevo(q.x, q.z), z: q.z, sx: 2.5 + r() * 4, sy: 1.2 + r() * 2.2, sz: 2.5 + r() * 4, ry: r() * 6 })));
     espalha(g, junta([0, 1, 2, 3, 4].map((k) => peca(new THREE.BoxGeometry(4, 0.22, 0.25), k % 2 ? '#b8915a' : '#c9a36a', { pos: [0, 0.12 + Math.floor(k / 2) * 0.24, (k % 3) * 0.28 - 0.28] }))), pontos(r, 50, 6, 80, ok, 2).map((q) => ({ x: q.x, y: relevo(q.x, q.z), z: q.z, s: 1, ry: r() * 6 })));
     espalha(g, caixaDagua(), pontos(r, 3, 40, 110, ok, 6).map((q) => ({ x: q.x, y: relevo(q.x, q.z), z: q.z, s: 1 })));
-    espalha(g, peca(new THREE.CylinderGeometry(0.09, 0.12, 7, 5), '#7a5a3a', { pos: [0, 3.5, 0] }), pontos(r, 30, 10, 90, ok, 2).map((q) => ({ x: q.x, y: relevo(q.x, q.z), z: q.z, s: 1, rz: (r() - 0.5) * 0.06 })));
+    espalha(g, peca(new THREE.CylinderGeometry(0.09, 0.12, 7, 16), '#7a5a3a', { pos: [0, 3.5, 0] }), pontos(r, 30, 10, 90, ok, 2).map((q) => ({ x: q.x, y: relevo(q.x, q.z), z: q.z, s: 1, rz: (r() - 0.5) * 0.06 })));
     // Congresso em obra ao fundo
     if (p.congresso) {
       const [cx, cz] = p.congresso;
@@ -722,7 +723,7 @@ register('paisagem_esplanada', {
       const tb = bandeiraTex();
       const mastros = [];
       for (const lado of [-1, 1]) for (let k = 0; k < 7; k++) mastros.push([lado * 24, cz + 30 + k * 14]);
-      espalha(g, peca(new THREE.CylinderGeometry(0.08, 0.12, 9, 6), '#e8e8e8', { pos: [0, 4.5, 0] }), mastros.map(([x, z]) => ({ x, y: 0, z, s: 1 })));
+      espalha(g, peca(new THREE.CylinderGeometry(0.08, 0.12, 9, 16), '#e8e8e8', { pos: [0, 4.5, 0] }), mastros.map(([x, z]) => ({ x, y: 0, z, s: 1 })));
       const bandeiras = mastros.map(([x, z], k) => {
         const b = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.47, 8, 1), new THREE.MeshStandardMaterial({ map: tb, side: THREE.DoubleSide, roughness: 0.8 }));
         b.geometry.translate(1.05, 0, 0);
@@ -735,7 +736,7 @@ register('paisagem_esplanada', {
       g.userData._bandeiras = bandeiras;
     }
     // árvores redondas ao longo do eixo e em grupos
-    const copa = junta([peca(new THREE.CylinderGeometry(0.2, 0.28, 2.4, 6), '#7a5230', { pos: [0, 1.2, 0] }), peca(new THREE.IcosahedronGeometry(1.6, 1), '#5aa84a', { pos: [0, 3.3, 0] }), peca(new THREE.IcosahedronGeometry(1.1, 1), '#6ab255', { pos: [0.8, 3.9, 0.3] })]);
+    const copa = junta([peca(new THREE.CylinderGeometry(0.2, 0.28, 2.4, 16), '#7a5230', { pos: [0, 1.2, 0] }), peca(new THREE.IcosahedronGeometry(1.6, 4), '#5aa84a', { pos: [0, 3.3, 0] }), peca(new THREE.IcosahedronGeometry(1.1, 4), '#6ab255', { pos: [0.8, 3.9, 0.3] })]);
     const arv = [];
     for (const lado of [-1, 1]) for (let k = 0; k < 16; k++) { const x = lado * (30 + (k % 2) * 3), z = cz + 28 + k * 16; if (ok(x, z, 2)) arv.push({ x, y: 0, z, s: 0.9 + r() * 0.4, ry: r() * 6, cor: ['#ffffff', '#e8f4d8'][k % 2] }); }
     for (const q of pontos(r, 120, 60, 220, ok, 3)) if (q.z > cz - 30) arv.push({ x: q.x, y: relevo(q.x, q.z), z: q.z, s: 1 + r() * 0.6, ry: r() * 6 });
@@ -772,7 +773,7 @@ function sobradoColonial(r, cor, andares = 2) {
   return junta(pecas);
 }
 function morroGranito(r, w, h) {
-  const geo = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed();
+  let geo = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
   geo.deleteAttribute('uv');
   const p = geo.attributes.position;
   const cores = new Float32Array(p.count * 3);
@@ -786,7 +787,7 @@ function morroGranito(r, w, h) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
   geo.computeVertexNormals();
-  return geo;
+  return geo.toNonIndexed();
 }
 register('paisagem_rio_antigo', {
   category: 'paisagens',
@@ -839,14 +840,14 @@ register('paisagem_rio_antigo', {
     g.add(ig);
     // palmeiras-imperiais e lampiões na calçada
     const palm = junta([
-      peca(new THREE.CylinderGeometry(0.28, 0.4, 14, 8), '#cfc6b4', { pos: [0, 7, 0] }),
-      peca(new THREE.CylinderGeometry(0.3, 0.3, 1.6, 8), '#7a9a4a', { pos: [0, 14.6, 0] }),
-      ...Array.from({ length: 9 }, (_, k) => { const a = (k / 9) * Math.PI * 2; return peca(new THREE.ConeGeometry(0.7, 4, 4), '#4f9a44', { pos: [Math.cos(a) * 1.7, 15.3, Math.sin(a) * 1.7], rot: [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15], esc: [1, 1, 0.25] }); }),
+      peca(new THREE.CylinderGeometry(0.28, 0.4, 14, 16), '#cfc6b4', { pos: [0, 7, 0] }),
+      peca(new THREE.CylinderGeometry(0.3, 0.3, 1.6, 16), '#7a9a4a', { pos: [0, 14.6, 0] }),
+      ...Array.from({ length: 9 }, (_, k) => { const a = (k / 9) * Math.PI * 2; return peca(new THREE.ConeGeometry(0.7, 4, 8), '#4f9a44', { pos: [Math.cos(a) * 1.7, 15.3, Math.sin(a) * 1.7], rot: [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15], esc: [1, 1, 0.25] }); }),
     ]);
     const pl = [];
     for (let k = -6; k <= 6; k++) { const xx = k * 11 + 3, zz = z0 + 3; if (ok(xx, zz, 1.5)) pl.push({ x: xx, y: 0, z: zz, s: 0.9 + r() * 0.2, ry: r() * 6 }); }
     espalha(g, palm, pl);
-    const lamp = junta([peca(new THREE.CylinderGeometry(0.07, 0.1, 3.4, 6), '#2b2b2b', { pos: [0, 1.7, 0] }), peca(new THREE.CylinderGeometry(0.22, 0.12, 0.45, 6), '#f3e2a0', { pos: [0, 3.6, 0] })]);
+    const lamp = junta([peca(new THREE.CylinderGeometry(0.07, 0.1, 3.4, 16), '#2b2b2b', { pos: [0, 1.7, 0] }), peca(new THREE.CylinderGeometry(0.22, 0.12, 0.45, 16), '#f3e2a0', { pos: [0, 3.6, 0] })]);
     const lp = [];
     for (let k = -6; k <= 6; k++) { const xx = k * 11 - 2.5, zz = z0 + 3.2; if (ok(xx, zz, 1)) lp.push({ x: xx, y: 0, z: zz, s: 1 }); }
     espalha(g, lamp, lp);
@@ -864,7 +865,7 @@ register('paisagem_rio_antigo', {
       g.add(m);
     }
     // mata atrás da cidade
-    const mata = peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45');
+    const mata = peca(new THREE.IcosahedronGeometry(1, 4), '#4f8f45');
     espalha(g, mata, Array.from({ length: 200 }, () => { const xx = (r() - 0.5) * 300, zz = z0 - 40 - r() * 70; return { x: xx, y: 1.5, z: zz, s: 3 + r() * 3, sy: 2.5 + r() * 2, cor: ['#ffffff', '#d8ecd0', '#c8e0c0'][Math.floor(r() * 3)] }; }), { sombra: false });
     let pronto = false;
     g.userData.update = () => {
@@ -917,12 +918,12 @@ function nau(r, escala = 1) {
     peca(new THREE.BoxGeometry(4, 2.4, 4.2), clara, { pos: [-5.2, 2.6, 0] }),
     peca(new THREE.BoxGeometry(4.2, 0.25, 4.4), '#4a2e18', { pos: [-5.2, 3.9, 0] }),
     peca(new THREE.BoxGeometry(2.8, 1.4, 3.2), clara, { pos: [4.6, 2.2, 0] }),
-    peca(new THREE.CylinderGeometry(0.12, 0.08, 3.5, 5), madeira, { pos: [8.2, 2.4, 0], rot: [0, 0, -1.1] }),
+    peca(new THREE.CylinderGeometry(0.12, 0.08, 3.5, 16), madeira, { pos: [8.2, 2.4, 0], rot: [0, 0, -1.1] }),
   ];
   // canhõezinhos (janelas pretas)
   for (let k = -4; k <= 2; k += 2) for (const s of [-1, 1]) partes.push(peca(new THREE.BoxGeometry(0.5, 0.4, 0.1), '#1d1410', { pos: [k, 0.7, s * 2.18] }));
   const mastros = [[-1, 15], [3.2, 12.5], [-5.6, 9]];
-  for (const [x, h] of mastros) partes.push(peca(new THREE.CylinderGeometry(0.14, 0.22, h, 6), '#5a3a20', { pos: [x, h / 2 + 1, 0] }));
+  for (const [x, h] of mastros) partes.push(peca(new THREE.CylinderGeometry(0.14, 0.22, h, 16), '#5a3a20', { pos: [x, h / 2 + 1, 0] }));
   const m = new THREE.Mesh(junta(partes), matV());
   g.add(m);
   if (!_velaTex) _velaTex = velaTex();
@@ -966,8 +967,8 @@ function marPlano(g, z0, cor = '#2f8fc4', largura = 1600, prof = 700) {
 }
 const COQUEIRO = () => junta([
   haste([0, 0, 0], [0.8, 4, 0.2], 0.28, 0.22, '#9a7a55', 6), haste([0.8, 4, 0.2], [1.2, 8.5, 0.3], 0.22, 0.18, '#9a7a55', 6),
-  ...Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return peca(new THREE.ConeGeometry(0.5, 3.6, 4), k % 2 ? '#4f9a44' : '#5fae4e', { pos: [1.2 + Math.cos(a) * 1.5, 8.4, 0.3 + Math.sin(a) * 1.5], rot: [Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35], esc: [1, 1, 0.22] }); }),
-  peca(new THREE.IcosahedronGeometry(0.35, 0), '#6b8f3a', { pos: [1.2, 8.1, 0.3] }),
+  ...Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return peca(new THREE.ConeGeometry(0.5, 3.6, 8), k % 2 ? '#4f9a44' : '#5fae4e', { pos: [1.2 + Math.cos(a) * 1.5, 8.4, 0.3 + Math.sin(a) * 1.5], rot: [Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35], esc: [1, 1, 0.22] }); }),
+  peca(new THREE.IcosahedronGeometry(0.35, 4), '#6b8f3a', { pos: [1.2, 8.1, 0.3] }),
 ]);
 
 // ---------- PAISAGEM: porto colonial (Salvador, séculos XVI–XVIII) ----------
@@ -1024,7 +1025,7 @@ register('paisagem_porto_colonial', {
     const topo = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), new THREE.MeshStandardMaterial({ color: '#7fae55', roughness: 1 }));
     topo.rotation.x = -Math.PI / 2; topo.position.set(0, alt - 0.05, zE + 14 + 150); topo.userData.semSombra = true; g.add(topo);
     // mata na escarpa e no topo
-    const mata = peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45');
+    const mata = peca(new THREE.IcosahedronGeometry(1, 4), '#4f8f45');
     const arvs = [];
     for (let i = 0; i < 420; i++) {
       const x = (r() - 0.5) * 400, k = r();
@@ -1043,7 +1044,7 @@ register('paisagem_porto_colonial', {
     anima.push(frota(g, r, p.naus || [[-24, zA - 34, 0.3, 1], [18, zA - 52, -0.4, 1.1], [-60, zA - 90, 0.1, 1], [55, zA - 120, 2.6, 0.9], [0, zA - 170, 1.2, 0.9]]));
     // ilha baixa do outro lado da baía (horizonte)
     // outra margem da baía (ilha comprida e morros baixos) tapando o horizonte
-    const morro = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    const morro = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
     const margem = [];
     for (let i = 0; i < 46; i++) {
       const a = -1.5 + (i / 45) * 3, d = 185 + r() * 40;
@@ -1052,7 +1053,7 @@ register('paisagem_porto_colonial', {
     espalha(g, peca(morro, '#ffffff'), margem.map((m) => ({ ...m })), { sombra: false });
     const mata2 = [];
     for (let i = 0; i < 160; i++) { const a = -1.4 + r() * 2.8, d = 178 + r() * 30; mata2.push({ x: Math.sin(a) * d, y: 1 + r() * 4, z: zA - Math.cos(a) * d, s: 5 + r() * 4, sy: 4 + r() * 3, ry: r() * 6, cor: '#c8e0c0' }); }
-    espalha(g, peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45'), mata2, { sombra: false });
+    espalha(g, peca(new THREE.IcosahedronGeometry(1, 4), '#4f8f45'), mata2, { sombra: false });
     if (rio) for (const [mx, mz, w, h] of [[-95, -205, 38, 80], [-30, -250, 50, 52], [62, -215, 30, 96], [150, -235, 60, 62], [-210, -235, 70, 55]]) {
       const m = new THREE.Mesh(morroGranito(r, w, h), matV());
       m.position.set(mx, -2, zA + mz); m.userData.semSombra = true; g.add(m);
@@ -1063,15 +1064,15 @@ register('paisagem_porto_colonial', {
       espalha(g, junta([peca(new THREE.BoxGeometry(1, 0.8, 0.8), '#b38a55', { pos: [0, 0.4, 0] }), peca(new THREE.BoxGeometry(1.02, 0.12, 0.82), '#6b4a2a', { pos: [0, 0.55, 0] })]), caixas);
       const trap = [];
       for (let z = zA + 2; z > zA - 34; z -= 1.6) trap.push({ x: 14, y: 0, z, s: 1 });
-      espalha(g, junta([peca(new THREE.BoxGeometry(4, 0.25, 1.5), '#8a6a42', { pos: [0, 1.4, 0] }), peca(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 5), '#5a3a20', { pos: [-1.8, 0.2, 0] }), peca(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 5), '#5a3a20', { pos: [1.8, 0.2, 0] })]), trap.filter((o) => ok(o.x, o.z, 1)));
+      espalha(g, junta([peca(new THREE.BoxGeometry(4, 0.25, 1.5), '#8a6a42', { pos: [0, 1.4, 0] }), peca(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 16), '#5a3a20', { pos: [-1.8, 0.2, 0] }), peca(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 16), '#5a3a20', { pos: [1.8, 0.2, 0] })]), trap.filter((o) => ok(o.x, o.z, 1)));
     };
     if (p.cidade <= 0.5) {
       // fundação: cabanas de palha e paliçada sendo erguida
-      const cabana = junta([peca(new THREE.CylinderGeometry(1.6, 1.6, 1.6, 8), '#a7845a', { pos: [0, 0.8, 0] }), peca(new THREE.ConeGeometry(2.2, 2.2, 8), '#c9a75e', { pos: [0, 2.6, 0] })]);
+      const cabana = junta([peca(new THREE.CylinderGeometry(1.6, 1.6, 1.6, 16), '#a7845a', { pos: [0, 0.8, 0] }), peca(new THREE.ConeGeometry(2.2, 2.2, 16), '#c9a75e', { pos: [0, 2.6, 0] })]);
       espalha(g, cabana, [[-14, zA + 14], [-8, zA + 17], [10, zA + 15], [16, zA + 18]].filter(([x, z]) => ok(x, z, 2)).map(([x, z]) => ({ x, y: 0, z, s: 1, ry: r() })));
       const estacas = [];
       for (let x = -30; x <= 30; x += 0.7) estacas.push({ x, y: 0, z: zE - 3 + Math.sin(x * 0.2) * 0.4, s: 1, sy: 0.8 + r() * 0.4 });
-      espalha(g, peca(new THREE.CylinderGeometry(0.16, 0.18, 3, 5), '#7a5a3a', { pos: [0, 1.5, 0] }), estacas.filter((e) => ok(e.x, e.z, 0.5)));
+      espalha(g, peca(new THREE.CylinderGeometry(0.16, 0.18, 3, 16), '#7a5a3a', { pos: [0, 1.5, 0] }), estacas.filter((e) => ok(e.x, e.z, 0.5)));
     } else if (rio) {
       // cais do Rio: fileira de sobrados de frente para o mar, igreja e palmeiras-imperiais
       const coresR = ['#e9c46a', '#f4a6a0', '#a8d0e6', '#f1e3c6', '#c6e2b5', '#f2b880', '#d7b9e0'];
@@ -1092,7 +1093,7 @@ register('paisagem_porto_colonial', {
       ig.position.set(-18, 0, zE + 4); ig.rotation.y = Math.PI; g.add(ig);
       const mataR = [];
       for (let i = 0; i < 140; i++) mataR.push({ x: (r() - 0.5) * 320, y: 2, z: zE + 30 + r() * 60, s: 4 + r() * 3, sy: 4 + r() * 3, cor: ['#ffffff', '#d8ecd0', '#c8e0c0'][i % 3] });
-      espalha(g, peca(new THREE.IcosahedronGeometry(1, 0), '#4f8f45'), mataR, { sombra: false });
+      espalha(g, peca(new THREE.IcosahedronGeometry(1, 4), '#4f8f45'), mataR, { sombra: false });
       for (const [mx, mz, w, h] of [[-60, 120, 40, 60], [40, 150, 50, 75]]) { const m = new THREE.Mesh(morroGranito(r, w, h), matV()); m.position.set(mx, -2, zE + mz); m.userData.semSombra = true; g.add(m); }
       caisCaixas();
     } else {
@@ -1203,14 +1204,14 @@ register('paisagem_cidade_interior', {
     ig.position.set(0, 0, -R - 22);
     g.add(ig);
     // árvores da praça (fícus redondos) e bancos
-    const copa = junta([peca(new THREE.CylinderGeometry(0.22, 0.3, 2.2, 6), '#6b4a2a', { pos: [0, 1.1, 0] }), peca(new THREE.IcosahedronGeometry(1.9, 1), '#4f9a44', { pos: [0, 3.4, 0] }), peca(new THREE.IcosahedronGeometry(1.3, 1), '#5fae4e', { pos: [0.9, 4, 0.4] })]);
+    const copa = junta([peca(new THREE.CylinderGeometry(0.22, 0.3, 2.2, 16), '#6b4a2a', { pos: [0, 1.1, 0] }), peca(new THREE.IcosahedronGeometry(1.9, 4), '#4f9a44', { pos: [0, 3.4, 0] }), peca(new THREE.IcosahedronGeometry(1.3, 4), '#5fae4e', { pos: [0.9, 4, 0.4] })]);
     const arv = [];
     for (const [x, z] of [[-R + 2, -R + 2], [R - 2, -R + 2], [-R + 2, R - 2], [R - 2, R - 2], [-R + 2, 0], [R - 2, 0], [0, R - 2], [-6, -R + 2], [6, -R + 2]]) if (ok(x, z, 2.2)) arv.push({ x, y: 0, z, s: 0.85 + r() * 0.3, ry: r() * 6 });
     espalha(g, copa, arv);
     // postes com fios
     const postes = [];
     for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) { const x = s * (R + 0.8), z = k * 8.5 + 4; if (ok(x, z, 0.6)) postes.push([x, z]); }
-    espalha(g, junta([peca(new THREE.CylinderGeometry(0.11, 0.15, 7.5, 6), '#6b4f35', { pos: [0, 3.75, 0] }), peca(new THREE.BoxGeometry(1.4, 0.12, 0.12), '#6b4f35', { pos: [0, 7.1, 0] })]), postes.map(([x, z]) => ({ x, y: 0, z, s: 1 })));
+    espalha(g, junta([peca(new THREE.CylinderGeometry(0.11, 0.15, 7.5, 16), '#6b4f35', { pos: [0, 3.75, 0] }), peca(new THREE.BoxGeometry(1.4, 0.12, 0.12), '#6b4f35', { pos: [0, 7.1, 0] })]), postes.map(([x, z]) => ({ x, y: 0, z, s: 1 })));
     const fios = [];
     for (const s of [-1, 1]) { const ps2 = postes.filter((q) => Math.sign(q[0]) === s).sort((a, b) => a[1] - b[1]); for (let i = 0; i + 1 < ps2.length; i++) for (const dx of [-0.6, 0.6]) fios.push(ps2[i][0] + dx, 7.1, ps2[i][1], ps2[i + 1][0] + dx, 7.1, ps2[i + 1][1]); }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
@@ -1244,7 +1245,7 @@ register('acampamento_expedicao', {
       for (const t of f) for (const i of t) pos.push(...v[i]);
       tri.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       tri.computeVertexNormals();
-      const m = new THREE.Mesh(tri, new THREE.MeshStandardMaterial({ color: '#e6dcc0', roughness: 1, side: THREE.DoubleSide, flatShading: true }));
+      const m = new THREE.Mesh(tri, new THREE.MeshStandardMaterial({ color: '#e6dcc0', roughness: 1, side: THREE.DoubleSide, flatShading: false }));
       m.position.set(x, 0, z); m.rotation.y = ry; g.add(m);
     };
     lona(-3.2, -2.5, 0.2); lona(0.5, -3.4, -0.1, 1.1); lona(3.8, -2.2, -0.5);
@@ -1254,24 +1255,24 @@ register('acampamento_expedicao', {
       peca(new THREE.BoxGeometry(3, 0.2, 1.6), '#8a5a30', { pos: [0, 0.95, 0] }),
       ...[-1, 1].map((s) => peca(new THREE.BoxGeometry(3, 0.5, 0.1), '#7a4a28', { pos: [0, 1.3, s * 0.78] })),
       peca(new THREE.BoxGeometry(2.6, 0.12, 0.12), '#6b4423', { pos: [2.6, 0.9, 0] }),
-      ...[-1, 1].map((s) => peca(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 12), '#6b4423', { pos: [0, 0.75, s * 0.92], rot: [Math.PI / 2, 0, 0] })),
-      peca(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 6), '#4a2e18', { pos: [0, 0.75, 0], rot: [Math.PI / 2, 0, 0] }),
+      ...[-1, 1].map((s) => peca(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 24), '#6b4423', { pos: [0, 0.75, s * 0.92], rot: [Math.PI / 2, 0, 0] })),
+      peca(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 16), '#4a2e18', { pos: [0, 0.75, 0], rot: [Math.PI / 2, 0, 0] }),
       peca(new THREE.BoxGeometry(0.8, 0.6, 0.7), '#b38a55', { pos: [-0.6, 1.4, 0.2] }), peca(new THREE.BoxGeometry(0.7, 0.5, 0.6), '#a07a48', { pos: [0.5, 1.35, -0.2] }),
     ]), matV()));
     carro.position.set(-4.6, 0, 1.4); carro.rotation.y = 0.5; g.add(carro);
     // tripé com teodolito
     g.add(new THREE.Mesh(junta([
       haste([1.5, 1.35, 1.2], [1.1, 0, 0.9], 0.03, 0.03, '#6b4423', 5), haste([1.5, 1.35, 1.2], [1.9, 0, 1.0], 0.03, 0.03, '#6b4423', 5), haste([1.5, 1.35, 1.2], [1.5, 0, 1.65], 0.03, 0.03, '#6b4423', 5),
-      peca(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 8), '#c9a227', { pos: [1.5, 1.45, 1.2] }),
-      peca(new THREE.CylinderGeometry(0.06, 0.08, 0.55, 8), '#c9a227', { pos: [1.5, 1.6, 1.2], rot: [0, 0, Math.PI / 2] }),
+      peca(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 16), '#c9a227', { pos: [1.5, 1.45, 1.2] }),
+      peca(new THREE.CylinderGeometry(0.06, 0.08, 0.55, 16), '#c9a227', { pos: [1.5, 1.6, 1.2], rot: [0, 0, Math.PI / 2] }),
     ]), matV()));
     // caixotes, fogueira, mastro
     for (const [x, z] of [[2.8, -0.6], [3.4, -0.2], [-1.6, -0.9]]) g.add(new THREE.Mesh(peca(new THREE.BoxGeometry(0.7, 0.55, 0.55), '#a07a48', { pos: [x, 0.27, z], rot: [0, r(), 0] }), matV()));
     const fog = [];
-    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; fog.push(peca(new THREE.DodecahedronGeometry(0.16, 0), '#8f877c', { pos: [-0.8 + Math.cos(a) * 0.45, 0.1, 0.8 + Math.sin(a) * 0.45] })); }
+    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; fog.push(peca(new THREE.IcosahedronGeometry(0.16, 3), '#8f877c', { pos: [-0.8 + Math.cos(a) * 0.45, 0.1, 0.8 + Math.sin(a) * 0.45] })); }
     fog.push(haste([-1.1, 0.1, 0.6], [-0.5, 0.25, 1.0], 0.06, 0.06, '#5a3a20', 5), haste([-0.5, 0.1, 0.5], [-1.0, 0.25, 1.0], 0.06, 0.06, '#5a3a20', 5));
     g.add(new THREE.Mesh(junta(fog), matV()));
-    g.add(new THREE.Mesh(peca(new THREE.CylinderGeometry(0.05, 0.06, 4.2, 6), '#e8e8e8', { pos: [-2.6, 2.1, -0.6] }), matV()));
+    g.add(new THREE.Mesh(peca(new THREE.CylinderGeometry(0.05, 0.06, 4.2, 16), '#e8e8e8', { pos: [-2.6, 2.1, -0.6] }), matV()));
     const tb = bandeiraTex();
     const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.84), new THREE.MeshStandardMaterial({ map: tb, side: THREE.DoubleSide }));
     b.geometry.translate(0.6, 0, 0); b.position.set(-2.6, 3.7, -0.6); g.add(b);
@@ -1312,5 +1313,94 @@ register('nau', {
     g.add(base);
     const fase = r() * 6;
     g.userData.update = (t) => { base.position.y = Math.sin(t * 0.9 + fase) * 0.15 * p.escala; base.rotation.z = Math.sin(t * 0.7 + fase) * 0.025; base.rotation.x = Math.sin(t * 0.55 + fase * 2) * 0.02; };
+  },
+});
+
+// ---------- globo terrestre (liso, continentes com contorno suave) ----------
+const CONTINENTES = [
+  [[-77, 8], [-72, 12], [-64, 10.5], [-60, 8.5], [-52, 5], [-50, 1], [-44, -2.5], [-38, -4], [-35, -7], [-35, -9], [-38.5, -13], [-39, -17], [-40.5, -21.5], [-44, -23], [-48, -26], [-48.5, -28], [-52, -32], [-56, -34.5], [-58, -38], [-62, -39], [-65, -42], [-66, -47], [-69, -51], [-68.5, -55], [-72, -53], [-75, -48], [-73.5, -42], [-73.5, -37], [-71.5, -30], [-70.5, -18], [-76, -14], [-81, -6], [-80, -1], [-78, 2]],
+  [[-168, 65], [-140, 70], [-95, 72], [-80, 62], [-65, 60], [-55, 50], [-70, 43], [-76, 35], [-80, 30], [-82, 25], [-97, 26], [-97, 18], [-88, 15], [-83, 9], [-79, 8], [-92, 15], [-105, 20], [-117, 32], [-124, 40], [-125, 50], [-150, 60], [-165, 60]],
+  [[-55, 60], [-45, 60], [-20, 70], [-20, 82], [-60, 82], [-70, 76]],
+  [[-17, 21], [-10, 35], [10, 37], [32, 31], [35, 28], [43, 12], [51, 12], [40, -5], [40, -15], [33, -26], [20, -35], [15, -27], [12, -17], [9, 4], [-8, 4], [-17, 14]],
+  [[-10, 36], [-9, 44], [-2, 48], [-5, 58], [10, 58], [5, 62], [15, 70], [30, 71], [40, 66], [40, 45], [28, 41], [20, 40], [12, 44], [8, 44], [3, 42]],
+  [[40, 45], [40, 66], [70, 73], [110, 77], [140, 72], [180, 68], [160, 60], [140, 50], [130, 35], [120, 22], [108, 10], [100, 14], [98, 8], [88, 22], [78, 8], [72, 20], [60, 25], [55, 15], [43, 12], [35, 30], [32, 36]],
+  [[114, -22], [122, -17], [130, -12], [142, -11], [146, -19], [153, -27], [150, -37], [140, -38], [131, -31], [115, -34]],
+  [[44, -16], [50, -15], [48, -25], [44, -24]],
+];
+const chaikin = (pts, n = 3) => { let p = pts; for (let k = 0; k < n; k++) { const q = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } p = q; } return p; };
+function texGlobo() {
+  if (!temDOM) return null;
+  const W = 2048, H = 1024;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const X = (lon) => ((lon + 180) / 360) * W, Y = (lat) => ((90 - lat) / 180) * H;
+  const mar = g.createLinearGradient(0, 0, 0, H);
+  mar.addColorStop(0, '#2b6fc4'); mar.addColorStop(0.5, '#3a9be8'); mar.addColorStop(1, '#2b6fc4');
+  g.fillStyle = mar; g.fillRect(0, 0, W, H);
+  const caminho = () => { g.beginPath(); for (const c of CONTINENTES) { const p = chaikin(c); g.moveTo(X(p[0][0]), Y(p[0][1])); for (const q of p) g.lineTo(X(q[0]), Y(q[1])); g.closePath(); } };
+  // água rasa em volta da costa
+  caminho(); g.strokeStyle = 'rgba(140,215,255,0.55)'; g.lineWidth = 22; g.lineJoin = 'round'; g.stroke();
+  caminho(); g.fillStyle = '#5cbf5c'; g.fill();
+  // desertos e manchas de mata (só dentro da terra)
+  g.save(); caminho(); g.clip();
+  const mancha = (lon, lat, rx, ry, cor) => { g.beginPath(); g.ellipse(X(lon), Y(lat), (rx / 360) * W, (ry / 180) * H, 0, 0, Math.PI * 2); g.fillStyle = cor; g.fill(); };
+  mancha(15, 22, 30, 9, '#ecc879'); mancha(47, 24, 10, 8, '#ecc879'); mancha(132, -25, 13, 7, '#ecc879'); mancha(-110, 35, 8, 6, '#e6cf8a'); mancha(-68, -24, 3, 9, '#e6cf8a');
+  mancha(-60, -5, 14, 8, '#3f9e48'); mancha(20, 0, 10, 7, '#3f9e48'); mancha(105, 10, 9, 8, '#47a84e'); mancha(-100, 55, 22, 8, '#4aa552'); mancha(90, 60, 40, 8, '#4aa552');
+  g.restore();
+  caminho(); g.strokeStyle = '#2f8a3c'; g.lineWidth = 4; g.stroke();
+  // polos
+  g.fillStyle = '#f5f9ff';
+  g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= W; x += 32) g.lineTo(x, Y(79 + Math.sin(x / 90) * 2)); g.lineTo(W, 0); g.fill();
+  g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 32) g.lineTo(x, Y(-70 + Math.sin(x / 70) * 2.5)); g.lineTo(W, H); g.fill();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+register('globo', {
+  category: 'paisagens',
+  label: 'Globo terrestre',
+  description: 'Planeta Terra liso e redondo (oceano azul em degradê, continentes verdes de contorno suave, desertos, polos brancos) com um pino vermelho de mapa opcional. centro [lat, lon] fica virado para a câmera (+Z). O centro da esfera fica em y = raio (apoiado no chão em pos).',
+  params: {
+    raio: [1.5, 'raio (m)'],
+    centro: [[-5, -45], 'latitude e longitude viradas para +Z'],
+    pino: [[-12, -50], '[lat, lon] do pino vermelho (null = sem pino)'],
+    gira: [0, 'graus por segundo girando em volta do eixo'],
+  },
+  make(g, p) {
+    const R = p.raio;
+    const [lat0, lon0] = p.centro;
+    const eixo = new THREE.Group();
+    eixo.position.y = R;
+    eixo.rotation.x = (lat0 * Math.PI) / 180;
+    g.add(eixo);
+    const giro = new THREE.Group();
+    eixo.add(giro);
+    const tex = texGlobo();
+    const esf = new THREE.Mesh(new THREE.SphereGeometry(R, 128, 96), new THREE.MeshStandardMaterial({ map: tex, color: tex ? '#ffffff' : '#3a9be8', roughness: 0.55, metalness: 0 }));
+    esf.rotation.y = ((-90 - lon0) * Math.PI) / 180;
+    giro.add(esf);
+    // brilho de atmosfera
+    const atm = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 96, 64), new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.BackSide }));
+    eixo.add(atm);
+    if (p.pino) {
+      const [la, lo] = p.pino;
+      const f = (la * Math.PI) / 180, k = ((lo - lon0) * Math.PI) / 180;
+      const n = new THREE.Vector3(Math.cos(f) * Math.sin(k), Math.sin(f), Math.cos(f) * Math.cos(k));
+      const pin = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: '#e63946', roughness: 0.3, metalness: 0.05 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075 * R, 0.3 * R, 48), mat);
+      cone.rotation.x = Math.PI; cone.position.y = 0.15 * R;
+      const cab = new THREE.Mesh(new THREE.SphereGeometry(0.12 * R, 64, 48), mat);
+      cab.position.y = 0.34 * R;
+      const furo = new THREE.Mesh(new THREE.SphereGeometry(0.045 * R, 48, 32), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 }));
+      furo.position.set(0, 0.34 * R, 0.1 * R);
+      pin.add(cone, cab, furo);
+      pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      pin.position.copy(n).multiplyScalar(R);
+      giro.add(pin);
+    }
+    g.userData.update = (t) => { giro.rotation.y = (p.gira * t * Math.PI) / 180; };
   },
 });

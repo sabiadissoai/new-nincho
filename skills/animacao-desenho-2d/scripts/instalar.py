@@ -4,10 +4,13 @@
 Uso (da raiz do pack):  python3 .claude/skills/animacao-desenho-2d/scripts/instalar.py [raiz_do_pack]
 
 O que faz:
-  1. copia assets/bonecos2d.js e assets/paisagens3d.js da skill para <pack>/assets/scenery/ (se faltarem ou estiverem diferentes);
+  1. copia assets/bonecos2d.js, assets/paisagens3d.js e assets/detalhados.js da skill para <pack>/assets/scenery/
+     (se faltarem ou estiverem diferentes);
+  1b. copia os arquivos de assets/pack/ (motor e helpers com tudo LISO/arredondado: sem facetas) por cima dos do pack,
+     guardando os originais em _arquivo/antes-skill/;
   2. acrescenta os imports deles em <pack>/assets/scenery/index.js;
   3. ensina o validador (tools/validar.mjs) a contar boneco2d como personagem e as linhas do tempo dele como ação/fala.
-Não mexe no motor (engine/).
+Só mexe no motor (engine/) para trocar pelas versões lisas de assets/pack/ (com cópia dos originais).
 """
 import shutil
 import sys
@@ -19,7 +22,7 @@ if not (raiz / 'engine' / 'player.js').exists():
     sys.exit(f'Não achei o pack world3d em {raiz} (falta engine/player.js).')
 
 # 1. assets (bonecos 2D e paisagens 3D)
-for nome in ('bonecos2d.js', 'paisagens3d.js'):
+for nome in ('bonecos2d.js', 'paisagens3d.js', 'detalhados.js'):
     src = SKILL / 'assets' / nome
     dst = raiz / 'assets' / 'scenery' / nome
     if not dst.exists() or dst.read_bytes() != src.read_bytes():
@@ -27,6 +30,22 @@ for nome in ('bonecos2d.js', 'paisagens3d.js'):
         print(f'asset {nome} copiado')
     else:
         print(f'asset {nome} já estava igual')
+
+# 1b. versões lisas (sem facetas) do motor e dos helpers
+PACK = SKILL / 'assets' / 'pack'
+for src in sorted(PACK.rglob('*.js')) if PACK.exists() else []:
+    rel = src.relative_to(PACK)
+    dst = raiz / rel
+    if dst.exists() and dst.read_bytes() == src.read_bytes():
+        continue
+    if dst.exists():
+        bak = raiz / '_arquivo' / 'antes-skill' / rel
+        bak.parent.mkdir(parents=True, exist_ok=True)
+        if not bak.exists():
+            shutil.copyfile(dst, bak)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
+    print(f'{rel} trocado pela versão lisa')
 
 # 2. imports
 idx = raiz / 'assets' / 'scenery' / 'index.js'
@@ -37,6 +56,9 @@ if "import './bonecos2d.js';" not in s:
     mudou = True
 if "import './paisagens3d.js';" not in s:
     s = s.replace("import './bonecos2d.js';", "import './bonecos2d.js';\nimport './paisagens3d.js';")
+    mudou = True
+if "import './detalhados.js';" not in s:
+    s = s.replace("import './paisagens3d.js';", "import './paisagens3d.js';\nimport './detalhados.js';")
     mudou = True
 if mudou:
     idx.write_text(s, encoding='utf8')

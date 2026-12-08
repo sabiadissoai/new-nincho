@@ -64,3 +64,12 @@ Regra de bolso: um objeto sai da tela se o ângulo entre ele e a direção da c�
 - **Faíscas no rosto**: `fagulha` perto da cabeça de quem fala tapa o rosto; ponha a origem acima e atrás (y +1,5, z −1,5) ou use só o emote `brilho`.
 - **Vista de cima no 9:16**: o quadro é estreito (±11° na horizontal). Para mostrar um mapa de 12 m inteiro, a câmera precisa de ~25–30 m de altura; desloque um pouco a câmera no eixo que deve ficar "para cima" na tela.
 - **Fala de personagem que não cabe no espaço**: acelere só aquele clipe (`velocidade` 1,1–1,2 no `falas.json`) em vez de empurrar o resto do vídeo.
+
+## Visual do canal: tudo redondo e detalhado (regra fixa)
+
+- **Nada em pixels/facetas.** O `instalar.py` troca motor e helpers pelas versões lisas (`assets/pack/`): esferas, morros, nuvens, árvores, partículas e `forma` com muitos segmentos e `flatShading: false`. Os originais vão para `_arquivo/antes-skill/`.
+- Em asset novo: `SphereGeometry` ≥ 32×20, cilindros ≥ 28 lados, `rbox` com raio, `flatShading: false`. Para lataria/perfil curvo use `ExtrudeGeometry` com bisel + `mergeVertices` + `computeVertexNormals` (veja `extrudaLado` em `detalhados.js`).
+- **Carros:** `carro_detalhado` (tipo sedan|hatch|suv, variantes taxi/policia/cores). `carro_sedan`/`carro_hatch` já usam esse modelo. Vidro escuro transparente mostra bancos e volante; faróis acesos; rodas giram ao mover.
+- **Casa por dentro:** `casa_interior` com `corte: "frente"` (casa de boneca): quarto x<-2, sala -2..2,6, cozinha x>2,6; piso em y=0,22; câmera boa: `pos [0, 8, 14.5]`, `olha [0, 0.9, -0.6]` (1:1) ou mais alta/afastada em 9:16. `corte: "nenhum"` = casa fechada com telhado (dá para ver os móveis pelas janelas).
+- **Cômodo avulso** (fundo `interior`): `sofa`, `tv_rack`, `mesa_centro`, `tapete`, `estante_livros`, `luminaria`, `planta_vaso`, `quadro` (topo em y; ponha `pos[1]` ≈ 2,3), `cama_casal`, `criado_mudo`, `guarda_roupa`, `balcao_cozinha` (com azulejo e armários), `fogao`, `geladeira`, `mesa_jantar`.
+- Boneco 2D sentado no sofá: assento em y ≈ 0,47; na cadeira ≈ 0,5.

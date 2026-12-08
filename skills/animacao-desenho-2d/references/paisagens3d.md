@@ -33,3 +33,12 @@ Objetos de época (fora das paisagens, para pôr perto da câmera):
 - `acampamento_expedicao`: 3 barracas de lona, carro de boi, tripé com teodolito (em [1.5,0,1.2] local), caixotes, fogueira e mastro com bandeira.
 - `obelisco`: marco de pedra com placa (`altura`). Combine com `aparece: t` para "inauguração".
 - Item de boneco `estandarte`: bandeira branca com a cruz vermelha (Portugal antigo). O item `bandeira` é a do Brasil; não use antes de 1889.
+
+
+## Assets detalhados (`detalhados.js`)
+
+| asset | o que é | params principais |
+|---|---|---|
+| `carro_detalhado` | carro de lataria curva, vidro com interior, faróis, aros de 5 raios, placa Mercosul | `tipo` sedan/hatch/suv, `cor`, `interior`, `aro`, `taxi`, `policia`; variantes vermelho, azul, branco, preto, amarelo_hatch, verde_hatch, suv_prata, suv_laranja, taxi, policia |
+| `casa_interior` | casa 11×7 m com quarto, sala e cozinha mobiliados | `corte` frente/teto/nenhum, cores de parede, destaque, telhado, sofá, edredom, cozinha; variantes fechada, vista_de_cima, rosa, azul |
+| móveis | sofa, tv_rack, mesa_centro, tapete, estante_livros, luminaria, planta_vaso, quadro, cama_casal, criado_mudo, guarda_roupa, balcao_cozinha, fogao, geladeira, mesa_jantar | cores por asset (veja `catalog/RESUMO.md`) |

@@ -11,6 +11,9 @@ Leia `references/depuracao-animacao.md` para entender cada truque do vídeo orig
 
 Regras do pack (AGENTE.md) continuam valendo: peça permissão antes de gastar créditos ou instalar; não despeje código no chat; fatos com fonte em `ideia.md`; nunca copie personagens, textos ou marca de outro canal (o estilo é livre, o Lampião e o chapéu dele não).
 
+
+> **Visual fixo do canal:** tudo **redondo e detalhado**, nada facetado. Use `carro_detalhado`, `casa_interior` (corte de casa de boneca) e os móveis de `detalhados.js`; regras em `references/receitas.md` (seção "tudo redondo e detalhado").
+
 ## 0. Instalar (uma vez por pack)
 
 ```bash
