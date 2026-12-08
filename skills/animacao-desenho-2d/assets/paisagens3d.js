@@ -1404,3 +1404,6 @@ register('globo', {
     g.userData.update = (t) => { giro.rotation.y = (p.gira * t * Math.PI) / 180; };
   },
 });
+
+// ajudantes reaproveitados por outros módulos de paisagem (ex.: eragelo.js)
+export { sorteio, ruido, suave, peca, junta, haste, matV, espalha, criaLivre, pontos, criaRelevo, chaoMalha };

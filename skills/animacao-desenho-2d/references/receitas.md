@@ -73,3 +73,19 @@ Regra de bolso: um objeto sai da tela se o ângulo entre ele e a direção da c�
 - **Casa por dentro:** `casa_interior` com `corte: "frente"` (casa de boneca): quarto x<-2, sala -2..2,6, cozinha x>2,6; piso em y=0,22; câmera boa: `pos [0, 8, 14.5]`, `olha [0, 0.9, -0.6]` (1:1) ou mais alta/afastada em 9:16. `corte: "nenhum"` = casa fechada com telhado (dá para ver os móveis pelas janelas).
 - **Cômodo avulso** (fundo `interior`): `sofa`, `tv_rack`, `mesa_centro`, `tapete`, `estante_livros`, `luminaria`, `planta_vaso`, `quadro` (topo em y; ponha `pos[1]` ≈ 2,3), `cama_casal`, `criado_mudo`, `guarda_roupa`, `balcao_cozinha` (com azulejo e armários), `fogao`, `geladeira`, `mesa_jantar`.
 - Boneco 2D sentado no sofá: assento em y ≈ 0,47; na cadeira ≈ 0,5.
+
+## Legenda dinâmica + PNGs em sequência (padrão Fatos Global)
+
+- Storyboard: `"legendas": { "ativo": true, "estilo": "dinamico", "palavrasPorBloco": 3, "corDestaque": "#ffd60a", "enfase": [palavras-chave], "posicaoY": 0.66 }` — nada de balão; as palavras estouram uma a uma.
+- Listas faladas ("cinza, água e gordura… vira sabão"): elemento `sequencia` em `pos [0.5, 0.27]`, `tamanho ~0.19`, itens `{ img, palavra?, sinal?, destaque? }`. Cada ícone aparece na hora em que a palavra é falada. Para listas que atravessam cortes, use `distribuir(cenas, 'elementos', [...])` (ajudantes.mjs): a animação continua sem repetir o "pop".
+- Ícone isolado num momento: `{ tipo: 'imagem', img: 'cranio', pos: [0.5, 0.28], tamanho: 0.2, de, ate }`.
+- Biblioteca de ícones cartoon (PNG 512 px, contorno preto) em `assets/icones/`; desenhos em `tools/icones/desenhos.mjs`, gerar com `node tools/icones/gerar.mjs` (Playwright).
+- Fonte da legenda: Inter Display Black (OFL) em `engine/fontes/`.
+
+## Pré-história / era do gelo (eragelo.js)
+
+- `paisagem_era_gelo` params: `paredao` (z do paredão, -10), `caverna` (x da boca), `fogueira` ([2.6,-3] ou null), `cabanas`, `rio` (x=24; a margem esquerda fica em x≈20 — não ponha ninguém entre 20 e 29), `mamutes` ao longe, `neve`.
+- `caverna_interior`: cúpula aberta para +Z, pinturas no fundo; câmera em z≈4–7 olhando para -Z.
+- `fogueira_viva`, `mamute` (anda [[de,ate]], vira para onde se move), `cabana_pele`, `forno_barro` (cano de ar em -X: fluxo `ar` com `caminho: [[-2.2,0.55,0.1],[-0.8,0.32,0.05]]`), `roda_pedra` e `brinquedo_rodas` (rolam sozinhos com `movimentos`; `giro: 90` para andar em +X).
+- Bonecos 2D: com câmera a menos de ~5,5 m do alvo eles saem cortados no vertical; o gerador do projeto das cavernas afasta automaticamente (função `afasta`), exceto cenas marcadas `perto: true` (close proposital).
+- Fluxo `eletricidade` precisa de `caminho` (não use origem/destino).

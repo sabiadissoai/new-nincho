@@ -22,7 +22,7 @@ if not (raiz / 'engine' / 'player.js').exists():
     sys.exit(f'Não achei o pack world3d em {raiz} (falta engine/player.js).')
 
 # 1. assets (bonecos 2D e paisagens 3D)
-for nome in ('bonecos2d.js', 'paisagens3d.js', 'detalhados.js'):
+for nome in ('bonecos2d.js', 'paisagens3d.js', 'detalhados.js', 'eragelo.js'):
     src = SKILL / 'assets' / nome
     dst = raiz / 'assets' / 'scenery' / nome
     if not dst.exists() or dst.read_bytes() != src.read_bytes():
@@ -33,7 +33,7 @@ for nome in ('bonecos2d.js', 'paisagens3d.js', 'detalhados.js'):
 
 # 1b. versões lisas (sem facetas) do motor e dos helpers
 PACK = SKILL / 'assets' / 'pack'
-for src in sorted(PACK.rglob('*.js')) if PACK.exists() else []:
+for src in sorted(p for p in PACK.rglob('*') if p.is_file()) if PACK.exists() else []:
     rel = src.relative_to(PACK)
     dst = raiz / rel
     if dst.exists() and dst.read_bytes() == src.read_bytes():
@@ -45,7 +45,7 @@ for src in sorted(PACK.rglob('*.js')) if PACK.exists() else []:
             shutil.copyfile(dst, bak)
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
-    print(f'{rel} trocado pela versão lisa')
+    print(f'{rel} atualizado')
 
 # 2. imports
 idx = raiz / 'assets' / 'scenery' / 'index.js'
@@ -59,6 +59,9 @@ if "import './paisagens3d.js';" not in s:
     mudou = True
 if "import './detalhados.js';" not in s:
     s = s.replace("import './paisagens3d.js';", "import './paisagens3d.js';\nimport './detalhados.js';")
+    mudou = True
+if "import './eragelo.js';" not in s:
+    s = s.replace("import './detalhados.js';", "import './detalhados.js';\nimport './eragelo.js';")
     mudou = True
 if mudou:
     idx.write_text(s, encoding='utf8')

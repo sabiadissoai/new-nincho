@@ -571,6 +571,26 @@ const SETA_SIMPLES = (c) => `<polygon points="4,36 56,36 56,12 96,50 56,88 56,64
 const SETA_DUPLA = (c) => `<g transform="translate(108 0) scale(0.9 1)">${SETA_SIMPLES(c)}</g><g transform="translate(92 100) rotate(180) scale(0.9 1)">${SETA_SIMPLES(c)}</g>`;
 const SETA_ROT = { direita: 0, baixo: 90, esquerda: 180, cima: 270, horizontal: 0, vertical: 90 };
 
+// imagens (PNG/SVG): nome simples = biblioteca assets/icones/<nome>.png; caminho com extensão = relativo ao projeto
+const IMGS = new Set();
+const urlImg = (s) => {
+  const u = /\.(png|jpe?g|webp|svg)$/i.test(s) ? (s.startsWith('/') ? s : `/${projeto}/${s}`) : `/assets/icones/${s}.png`;
+  IMGS.add(u);
+  return u;
+};
+const limpaPalavra = (w) => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+// instante em que a palavra é falada dentro da janela [de, ate] (para sincronizar imagens com a narração)
+function tempoDaPalavra(w, de, ate) {
+  const alvo = limpaPalavra(w);
+  if (!alvo) return null;
+  for (const p of palavras) {
+    if (p.inicio < de - 0.3 || p.inicio > ate) continue;
+    const l = limpaPalavra(p.palavra);
+    if (l === alvo || (alvo.length >= 4 && l.startsWith(alvo))) return p.inicio;
+  }
+  return null;
+}
+
 function criarElemento(e) {
   const el = document.createElement('div');
   el.className = `elemento ${e.tipo}`;
@@ -593,10 +613,82 @@ function criarElemento(e) {
     el.innerHTML = `<svg viewBox="0 0 100 100">${f ? f(e.cor) : ''}</svg>`;
   } else if (e.tipo === 'etiqueta') {
     el.innerHTML = `<span class="ponto" style="background:${e.ponto || '#ffd60a'}"></span><span>${e.texto}</span>`;
+  } else if (e.tipo === 'imagem') {
+    el.innerHTML = `<img src="${urlImg(e.src || e.img)}" alt="">`;
+  } else if (e.tipo === 'sequencia') {
+    // ícones que estouram um a um, na hora em que cada palavra é falada, e a fila se recentraliza sozinha
+    const itens = (e.itens || []).map((it, k) => {
+      const d = document.createElement('div');
+      d.className = 'item';
+      d.innerHTML = `<img src="${urlImg(it.img || it.src)}" alt="">${it.rotulo ? `<span class="rotulo">${it.rotulo}</span>` : ''}`;
+      el.appendChild(d);
+      let sinal = null;
+      const txt = it.sinal ?? (k > 0 ? e.sinal : null);
+      if (txt) {
+        sinal = document.createElement('div');
+        sinal.className = 'sinal';
+        sinal.textContent = txt;
+        el.appendChild(sinal);
+      }
+      return { it, d, sinal, t: null };
+    });
+    el.style.left = '0px';
+    el.style.top = '0px';
+    el.style.display = 'none';
+    document.getElementById('elementos').appendChild(el);
+    return { el, e, rot: 0, dirSeta, dupla, itens };
   }
   el.style.display = 'none';
   document.getElementById('elementos').appendChild(el);
   return { el, e, rot: rot + (e.rotacao || 0), dirSeta, dupla };
+}
+
+function animarSequencia(o, t) {
+  const e = o.e;
+  const n = o.itens.length;
+  // horários: palavra falada (it.palavra, padrão = img) ou distribuídos na janela
+  if (o.itens[0].t === null) {
+    const passo = Math.min(0.6, (o.ate - o.de - 0.4) / Math.max(1, n));
+    o.itens.forEach((x, k) => {
+      const w = x.it.palavra ?? x.it.img ?? x.it.src;
+      x.t = x.it.em ?? tempoDaPalavra(w, o.de, o.ate) ?? (o.de + 0.15 + k * passo);
+    });
+  }
+  const tam = (e.tamanho ?? 0.17) * W;
+  const passo = tam * (e.sinal ? 1.42 : 1.12);
+  const cx = (e.pos ? e.pos[0] : 0.5) * W;
+  const cy = (e.pos ? e.pos[1] : 0.42) * H;
+  const sai = clamp((o.ate - t) / 0.22, 0, 1);
+  // quantos já entraram (suave): a fila desliza para continuar centralizada
+  let nVis = 0;
+  for (const x of o.itens) nVis += clamp((t - x.t) / 0.28, 0, 1) ** 0.6;
+  o.itens.forEach((x, k) => {
+    const dt = t - x.t;
+    const k1 = clamp(dt / 0.32, 0, 1);
+    const vis = dt >= 0;
+    x.d.style.display = vis ? 'block' : 'none';
+    if (x.sinal) x.sinal.style.display = vis ? 'block' : 'none';
+    if (!vis) return;
+    const grande = x.it.destaque ? 1.3 : 1;
+    const lado = tam * grande;
+    const px = cx + (k - (Math.max(1, nVis) - 1) / 2) * passo;
+    const flut = Math.sin(t * 2.6 + k * 1.7) * 0.006 * H;
+    const gira = (1 - k1) * (k % 2 ? 28 : -28) + Math.sin(t * 2.1 + k) * 4;
+    const esc = Math.max(0.001, popBack(k1)) * (0.92 + 0.08 * sai);
+    x.d.style.width = `${lado}px`;
+    x.d.style.height = `${lado}px`;
+    x.d.style.left = `${px}px`;
+    x.d.style.top = `${cy + flut - (1 - k1) * 0.04 * H}px`;
+    x.d.style.transform = `translate(-50%, -50%) rotate(${gira}deg) scale(${esc})`;
+    x.d.style.opacity = String(Math.min(k1 * 3, sai));
+    if (x.sinal) {
+      x.sinal.style.left = `${px - passo / 2}px`;
+      x.sinal.style.top = `${cy}px`;
+      x.sinal.style.fontSize = `${tam * 0.42}px`;
+      x.sinal.style.transform = `translate(-50%, -50%) scale(${Math.max(0.001, popBack(clamp(dt / 0.25, 0, 1)))})`;
+      x.sinal.style.opacity = String(Math.min(k1 * 3, sai));
+    }
+  });
 }
 
 // ---------- construção das cenas ----------
@@ -1093,8 +1185,9 @@ window.renderAt = (t) => {
   for (const o of cena.elementos) {
     const e = o.e;
     const dentro = t >= o.de && t < o.ate;
-    o.el.style.display = dentro ? 'flex' : 'none';
+    o.el.style.display = dentro ? (o.itens ? 'block' : 'flex') : 'none';
     if (!dentro) continue;
+    if (o.itens) { animarSequencia(o, t); continue; }
     let x = (e.pos ? e.pos[0] : 0.5) * W;
     let y = (e.pos ? e.pos[1] : 0.5) * H;
     if (e.ancora) {
@@ -1198,4 +1291,8 @@ if (!modoRender) {
 } else {
   window.renderAt(0);
 }
+// espera imagens (ícones PNG) e a fonte das legendas para nenhum quadro sair sem elas
+await Promise.all([...IMGS].map((u) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = u; })));
+await Promise.all([...document.querySelectorAll('#elementos img')].map((im) => (im.decode ? im.decode().catch(() => {}) : null)));
+try { await document.fonts.load('900 80px "Fatos Display"'); } catch { /* sem fonte, usa a reserva */ }
 window.__pronto = true;
