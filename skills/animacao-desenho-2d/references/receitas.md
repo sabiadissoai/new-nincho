@@ -1,0 +1,59 @@
+# Receitas, enquadramento e armadilhas
+
+## Enquadramento em 9:16 (lente padrão do motor)
+A largura visível é só ~0,39 × a distância. Com bonecos de 1,55 m:
+| Plano | Distância da câmera | Altura da câmera | Mira (`olha`) |
+|---|---|---|---|
+| close de rosto | 1,3–1,8 m | 1,1–1,3 | y 1,25 no rosto |
+| médio de 1 boneco | 2,5–3,5 m | 0,9–1,1 | y 1,0 |
+| 2–3 bonecos lado a lado (0,9–1 m entre eles) | 5–6 m | 0,9–1,0 | y 1,0 no centro do grupo |
+| multidão de 7 por fila | 8–13 m | 1,5–2 | y 2 |
+| boneco no mapa (altura 0,8) | 3–8 m, de cima | 3–8 | o boneco |
+Regra de bolso: um objeto sai da tela se o ângulo entre ele e a direção da câmera passar de **~11° na horizontal**. Para conferir rápido: `atan(|lateral| / frente)`.
+
+## Técnicas prontas (`ajudantes.mjs`)
+| Técnica | Como |
+|---|---|
+| Transição "passou na frente" | `varre('w1', camDaCena, inicioDaCena, 0.4, { variante: 'operario' })` dentro de `objetos` |
+| Poeirinha de corrida | `poeiraDe('id', de, ate)` em `fluxos` (vapor pequeno, segue o boneco) |
+| Soco de zoom numa palavra | `soco(de, ate, 1.12)` em `efeitos`; termine junto com a cena (a volta do zoom é seca) |
+| Brilho em cruz | `emotes: [[t, t+0.8, 'brilho']]` no boneco (fica sobre o chapéu/cabeça) |
+| Contador na tela | `distribuir(cenas, 'textos', [{ texto: 'FALTAM 100 DIAS', de, ate, estilo: 'destaque' }])` + ícone `relogio` |
+| Preto e branco da virada | `distribuir(cenas, 'efeitos', [{ tipo: 'pretoebranco', de, ate, zoom: 1.1 }])` |
+| Corrida acompanhada (abertura do original) | bonecos com `corre` + `movimentos` de 13 m; câmera `travelling` paralela (mesmo z, x andando junto) a ~5 m |
+| Mapa "cerco" | `mapa2d` com `raios` e `pegadas`, boneco no centro, câmera alta subindo de `[0,3,3]` para `[0,9,6]` |
+| Mesa de políticos | `forma` caixa marrom 3,2×0,8×1 na frente; 3 bonecos atrás (a mesa esconde as pernas) |
+| Multidão comemorando | 7 por fila, x a cada ~1 m, filas a cada 1,1 m; `gestos` `pula`/`bracos_cima` com início escalonado; `seed` diferente |
+| Gente dormindo/cansada | `expressao: 'triste'` + emote `zzz` |
+| Obra/trabalho | `item: 'pa'` + `cava`, `item: 'martelo'` + `martela` + `fagulha` pequena |
+
+## Armadilhas já encontradas
+| Sintoma | Causa | Conserto |
+|---|---|---|
+| "Pedras" bege na frente dos pés | `poeira` com tamanho normal perto da câmera | `poeiraDe` (vapor, tamanho 0,11) ou poeira a > 8 m da câmera |
+| Bolhas laranja/amarelas enormes | `fagulha`/`luz` com taxa e tamanho altos perto da câmera | `fagulha` tamanho ≤ 0,035 e taxa ≤ 10 em closes |
+| Câmera mostra só chão/céu | mira longe do grupo ou grupo fora dos ±11° | recalcule com a tabela acima |
+| Multidão tampando o protagonista | povo entre a câmera e ele | ponha o povo **atrás** (z menor) — o boneco 2D sempre olha para a câmera mesmo assim |
+| Poste na frente do cartaz | versões antigas do `cartaz2d` | o asset atual já descola o papel do poste |
+| Torres/prédios brancos estourados | câmera perto de `forma` branca grande | afaste ou use cores menos brancas (#e3e7eb) |
+| Texto/efeito some no corte | cada cena tem os seus | `distribuir()` |
+| Validador "pouca animação" em cena de boneco | pack sem o ajuste do instalador | rode `scripts/instalar.py` |
+| Retângulo/"aura" clara em volta do boneco | o passe de sombra ambiente (GTAO) do motor via o plano inteiro do desenho | já corrigido no `bonecos2d.js` atual; reinstale a skill se aparecer |
+| Boneco "transparente" (linhas do prédio/parede atrás aparecem no rosto e no corpo) | o boneco ficava fora do passe de sombra ambiente e a sombra do fundo era pintada por cima dele | corrigido: nesse passe o boneco desenha só a **silhueta recortada** (grade de retângulos tirada do próprio desenho). Não volte a esconder o boneco desse passe |
+| Boneco atravessando caminhão, mesa, tijolos, prédio | posição ou caminho (`movimentos`) passando por dentro de um objeto | rode `node <skill>/scripts/checar_colisoes.mjs projects/<nome>` e afaste até zerar |
+| Cenário "plano", chão liso, sem horizonte | só `ambiente.fundo` + uns assets soltos | ponha um `paisagem_*` em toda cena (veja `paisagens3d.md`) |
+| Colina verde com pinheiros no horizonte do cerrado | fundo `campo` do motor aparecendo numa brecha | o anel de chapadas já cobre quase tudo; se aparecer, gire a câmera alguns graus ou mude `seed` |
+| Árvore/moita gigante na frente da lente | paisagem sem área livre no caminho da câmera | `liberarPaisagens(cenas)` no fim do gerador (ou `livre` manual com a câmera) |
+| Prédio da paisagem atravessando um asset do catálogo | asset grande sem raio livre | acrescente o id em `RAIO_ASSET` do `ajudantes.mjs` |
+
+## Checklist dos quadros (`--quadros`)
+- [ ] Quem a frase cita está na tela, inteiro (cabeça e pés) ou em close proposital.
+- [ ] Nenhum boneco cortado pela metade na borda sem querer.
+- [ ] Rosto de quem fala livre da legenda (faixa 62–72%).
+- [ ] Emotes visíveis (não saindo pelo topo).
+- [ ] Nada gigante na frente da lente (partículas, postes).
+- [ ] Cena vizinha com plano/ângulo diferente.
+- [ ] Há horizonte com sentido (chapada, morro, cidade, lago) e chão com manchas, não um plano liso.
+- [ ] Nenhuma árvore, moita ou poste da paisagem tapando a lente.
+- [ ] Nenhum boneco atravessando objeto (o `checar_colisoes.mjs` zerou) nem parecendo transparente.
+- [ ] Última cena termina no enquadramento da primeira.
