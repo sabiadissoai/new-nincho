@@ -89,3 +89,16 @@ Regra de bolso: um objeto sai da tela se o ângulo entre ele e a direção da c�
 - `fogueira_viva`, `mamute` (anda [[de,ate]], vira para onde se move), `cabana_pele`, `forno_barro` (cano de ar em -X: fluxo `ar` com `caminho: [[-2.2,0.55,0.1],[-0.8,0.32,0.05]]`), `roda_pedra` e `brinquedo_rodas` (rolam sozinhos com `movimentos`; `giro: 90` para andar em +X).
 - Bonecos 2D: com câmera a menos de ~5,5 m do alvo eles saem cortados no vertical; o gerador do projeto das cavernas afasta automaticamente (função `afasta`), exceto cenas marcadas `perto: true` (close proposital).
 - Fluxo `eletricidade` precisa de `caminho` (não use origem/destino).
+- `rioCongelado: true` deixa o rio de gelo (azul-claro brilhante com rachaduras). Mamutes atrás do paredão (z < -10) ficam escondidos: ponha-os na frente (z ≈ -5 a -7).
+- Lua/sol no céu: `forma` esfera `emissivo` alta e na frente do paredão (ex.: lua em [-2,12,-9], tamanho 2,6) e câmera olhando para cima; atrás do paredão some.
+- Lente de gelo: esfera achatada `#d6f2ff` com `opacidade: 0.8` e `brilho`; raios de sol = fluxos `luz` com `caminho` [céu → lente → foco], `tamanho` ≈ 0,035 (maior que isso vira bolha amarela gigante perto da câmera).
+- Pedra-mesa: esfera [1,0.8,0.8] em y -0,35 (topo em y≈0,45); objetos em cima em y≈0,45–0,5.
+
+## Conferir enquadramento antes do `--quadros`
+`node <skill>/scripts/enquadra.mjs projects/<nome>/storyboard.json` lista cada boneco que sai da tela (ângulo lateral > 11,5°) em cada cena, considerando o início e o fim do travelling e os pontos de `movimentos`. Corrija os protagonistas (público ao fundo pode cortar). Na prática: com câmera a ~6 m, os bonecos principais ficam entre x −1,1 e +1,1 do ponto de mira.
+
+## Protagonista ativo (pedido do criador)
+Quando a tribo encara, ri, desafia ou recua, o protagonista **reage na tela**: dá um passo à frente, cara brava + `maos_cintura`, acena calmo para acalmar, toma o objeto de volta, tem a ideia (`lampada`). Nunca deixe ele só sofrendo enquanto os outros agem.
+
+## Boneco "velho" (cabelo grisalho)
+Corrigido em `bonecos2d.js`: o traço das duas mechas grisalhas ligava uma à outra e atravessava os olhos, parecendo óculos mesmo com `oculos: false`. Se um pack antigo mostrar isso, atualize o `bonecos2d.js`.

@@ -157,7 +157,7 @@ function desenhaCabeca(cv, p, expr, bocaAberta, pisca) {
     g.beginPath(); g.arc(cx, cy - 8, r + 4, Math.PI * 1.1, Math.PI * 1.9); g.closePath(); g.fill(); g.stroke();
   } else if (p.cabelo === 'grisalho') {
     g.fillStyle = '#d9d9d9';
-    g.beginPath(); g.ellipse(cx - r * 0.92, cy - 20, 34, 60, 0.3, 0, Math.PI * 2); g.ellipse(cx + r * 0.92, cy - 20, 34, 60, -0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    for (const [dx, rot] of [[-1, 0.3], [1, -0.3]]) { g.beginPath(); g.ellipse(cx + dx * r * 0.92, cy - 20, 34, 60, rot, 0, Math.PI * 2); g.fill(); g.stroke(); } // um caminho por lado (senão o traço liga os dois e parece óculos)
   }
   // olhos
   const ex = 70;

@@ -435,6 +435,7 @@ register('paisagem_era_gelo', {
     fogueira: [[2.6, -3], 'posição [x,z] da fogueira (null = nenhuma)'],
     cabanas: [[[-8, -4], [9, -5.5]], 'cabanas de pele [[x,z], ...]'],
     rio: [24, 'x do rio (null = sem rio)'],
+    rioCongelado: [false, 'true = rio de gelo (azul-claro brilhante, com placas e rachaduras)'],
     mamutes: [[[-60, -70, 1.2], [-48, -78, 1.25], [-70, -82, 1.3]], 'mamutes ao longe [[x,z,giro], ...]'],
     neve: [0.35, 'quanto de neve no chão (0..1)'],
     seed: [21, 'semente'],
@@ -514,11 +515,12 @@ register('paisagem_era_gelo', {
       const q = rg.attributes.position;
       for (let i = 0; i < q.count; i++) { const z = q.getZ(i); q.setX(i, q.getX(i) + p.rio + Math.sin(z / 22) * 4); q.setY(i, Math.max(0.06, plano(q.getX(i), z) + 0.06)); }
       rg.computeVertexNormals();
-      const rio = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#4aa8dc', roughness: 0.25, metalness: 0.05 }));
+      const rio = new THREE.Mesh(rg, new THREE.MeshStandardMaterial(p.rioCongelado ? { color: '#bfe3f2', roughness: 0.08, metalness: 0.1 } : { color: '#4aa8dc', roughness: 0.25, metalness: 0.05 }));
       rio.userData.semSombra = true;
       g.add(rio);
       const gelo = [];
-      for (let k = 0; k < 16; k++) { const z = -80 + r() * 160; gelo.push(peca(new THREE.CylinderGeometry(0.5 + r() * 0.6, 0.6 + r() * 0.6, 0.12, 20), '#f2f8fb', { pos: [p.rio + Math.sin(z / 22) * 4 + (r() - 0.5) * 5, 0.1, z] })); }
+      if (p.rioCongelado) for (let k = 0; k < 70; k++) { const z = -60 + r() * 120; const zz = z; gelo.push(peca(new THREE.BoxGeometry(0.04, 0.02, 1.2 + r() * 2.5), '#8fc9e0', { pos: [p.rio + Math.sin(zz / 22) * 4 + (r() - 0.5) * 7, 0.075, zz], rot: [0, r() * 3, 0] })); }
+      for (let k = 0; k < (p.rioCongelado ? 40 : 16); k++) { const z = -80 + r() * 160; gelo.push(peca(new THREE.CylinderGeometry(0.5 + r() * 0.6, 0.6 + r() * 0.6, 0.12, 20), '#f2f8fb', { pos: [p.rio + Math.sin(z / 22) * 4 + (r() - 0.5) * 5, 0.1, z] })); }
       g.add(new THREE.Mesh(junta(gelo), matV({ roughness: 0.3 })));
     }
     // montanhas nevadas no horizonte
