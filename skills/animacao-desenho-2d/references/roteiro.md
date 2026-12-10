@@ -16,7 +16,8 @@
 Frases de até ~15 palavras, presente do indicativo, números por extenso, uma única pergunta retórica no máximo. Verifique os fatos e marque dramatizações.
 
 ## Voz
-- Narrador: masculino, grave, ritmo rápido e firme (ElevenLabs `eleven_v4`, tags no início: `[narrador de história, sério, ritmo firme]`).
+- Narrador: **sempre a mesma voz em todos os vídeos do canal** (`config/canal.json` → `vozes.narrador.voiceId`); masculino, grave, ritmo rápido e firme (ElevenLabs `eleven_v4`, tags no início: `[narrador de história, sério, ritmo firme]`). Nunca troque a voz do narrador.
+- Personagem que fala na história: **outra voz** (lista em `config/canal.json` → `vozes.personagens`; o mesmo personagem mantém a mesma voz no vídeo inteiro).
 - Personagem: outra voz, com emoção marcada (`[animado, gritando ao ar livre]`, `[debochado, sotaque nordestino]`).
 - **1 geração por fala**, sem variações extras. Peça permissão antes e informe os créditos gastos.
 

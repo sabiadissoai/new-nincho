@@ -40,6 +40,8 @@ Copie `assets/ajudantes.mjs` para a pasta do projeto e escreva `gerar-storyboard
 - **Arco de luz**: `dia` → `tarde` (degraus finais) → `nublado` + `pretoebranco` (virada) → `dia` no loop. A cor dos bonecos acompanha a luz sozinha.
 - **Ênfase na palavra-chave**: `soco(...)` (zoom rápido) no fim de cena, emote `brilho` numa estrela/objeto, `olhos_estrela`, `exclamacao`, `suor`.
 - **Texto na tela só dentro do mundo**: `cartaz2d`, `mapa2d`, `etiqueta`; o contador como `destaque` + ícone `relogio` espalhados com `distribuir(...)`.
+- **Mapa detalhado e peças de letra**: para mostrar um lugar de verdade, gere contornos reais com `scripts/gerar_mapas.py` (Natural Earth) e use os parâmetros novos do `mapa2d` (mar, grade, estados, pinos, rosa dos ventos); para vídeo de origem de palavra, use `letras2d` (palavra em blocos que racha, cai, é esmagada). Detalhes em `references/boneco2d.md` e a receita em `references/receitas.md`.
+- **Voz**: o narrador é sempre o mesmo em todos os vídeos (`config/canal.json` → `vozes.narrador`); personagem que fala ganha outra voz (`vozes.personagens`).
 - Legenda: `{ ativo: true, palavrasPorBloco: 2, maiusculas: true, corDestaque: '#ffd60a', posicaoY: 0.66 }`.
 - Final: `liberarPaisagens(limitarAoIntervalo(costurar(cenas, DUR)))` e a última cena terminando no **mesmo enquadramento da primeira**.
 

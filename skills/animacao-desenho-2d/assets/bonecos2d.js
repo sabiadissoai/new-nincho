@@ -697,11 +697,17 @@ register('mapa2d', {
     pegadas: [[], 'trilhas de pegadas [[[x,z],[x,z],...], ...]'],
     manchas: [[], 'manchas coloridas (ex.: estados conquistados) [{ pos:[x,z], raio, cor }]'],
     papel: ['#e9d9b0', 'cor do papel'],
+    resolucao: [1024, 'pixels do lado maior da textura (2048 = mapa detalhado)'],
+    mar: [null, 'cor do mar (pinta o papel todo e desenha ondinhas); as regiões ficam por cima como terra'],
+    grade: [false, 'linhas de latitude/longitude decorativas'],
+    textos: [[], 'textos livres [{ pos:[x,z], texto, tam (m), cor, italico }]'],
+    pinos: [[], 'alfinetes [{ pos:[x,z], cor, nome }]'],
+    rosa: [null, 'rosa dos ventos { pos:[x,z], tam }'],
   },
   make(root, p) {
     const W = p.largura;
     const D = p.profundidade;
-    const px = 1024 / Math.max(W, D);
+    const px = (p.resolucao || 1024) / Math.max(W, D);
     const cv = novoCanvas(Math.round(W * px), Math.round(D * px));
     if (cv) {
       const g = cv.getContext('2d');
@@ -713,16 +719,44 @@ register('mapa2d', {
       const bord = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.width * 0.3, cv.width / 2, cv.height / 2, cv.width * 0.75);
       bord.addColorStop(0, 'rgba(0,0,0,0)'); bord.addColorStop(1, 'rgba(110,70,20,0.35)');
       g.fillStyle = bord; g.fillRect(0, 0, cv.width, cv.height);
+      const k = cv.width / 1024; // espessuras proporcionais à resolução
+      if (p.mar) {
+        g.fillStyle = p.mar; g.globalAlpha = 0.55; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1;
+        g.strokeStyle = 'rgba(40,70,110,0.35)'; g.lineWidth = 2.5 * k;
+        const R2 = sorteio(3);
+        for (let i = 0; i < 70; i++) {
+          const x0 = R2() * cv.width, y0 = R2() * cv.height, l = (18 + R2() * 22) * k;
+          g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + l / 4, y0 - 6 * k, x0 + l / 2, y0); g.quadraticCurveTo(x0 + 3 * l / 4, y0 + 6 * k, x0 + l, y0); g.stroke();
+        }
+      }
+      if (p.grade) {
+        g.strokeStyle = 'rgba(90,60,30,0.22)'; g.lineWidth = 2 * k; g.setLineDash([6 * k, 8 * k]);
+        const passo = Math.max(W, D) / 8;
+        for (let x = -W / 2 + passo; x < W / 2; x += passo) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), cv.height); g.stroke(); }
+        for (let z = -D / 2 + passo; z < D / 2; z += passo) { g.beginPath(); g.moveTo(0, Z(z)); g.lineTo(cv.width, Z(z)); g.stroke(); }
+        g.setLineDash([]);
+      }
+      const rotulos = [];
       for (const r of p.regioes || []) {
         if (!r.pontos?.length) continue;
-        g.beginPath(); r.pontos.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath();
-        if (r.cor) { g.fillStyle = r.cor; g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }
-        g.setLineDash([14, 10]); g.strokeStyle = '#3a2a1a'; g.lineWidth = 5; g.stroke(); g.setLineDash([]);
-        const cx = r.pontos.reduce((a, q) => a + q[0], 0) / r.pontos.length;
-        const cz = r.pontos.reduce((a, q) => a + q[1], 0) / r.pontos.length;
-        g.font = `bold ${Math.round(px * 0.55)}px Georgia, serif`; g.textAlign = 'center'; g.fillStyle = '#3a2a1a';
-        g.fillText(String(r.nome || '').toUpperCase(), X(r.rotulo?.[0] ?? cx), Z(r.rotulo?.[1] ?? cz));
+        const partes = Array.isArray(r.pontos[0]?.[0]) ? r.pontos : [r.pontos]; // um polígono ou vários (ilhas)
+        g.beginPath();
+        for (const pts of partes) { pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); }
+        if (p.mar && r.terra !== false) { g.fillStyle = p.papel; g.fill(); } // terra por cima do mar (terra:false = só contorno)
+        if (r.cor) { g.fillStyle = r.cor; g.globalAlpha = r.opacidade ?? 0.35; g.fill(); g.globalAlpha = 1; }
+        if (r.tracejado !== false) g.setLineDash([14 * k, 10 * k]);
+        g.strokeStyle = r.corLinha || '#3a2a1a'; g.lineWidth = (r.linha ?? 5) * k; g.lineJoin = 'round'; g.stroke(); g.setLineDash([]);
+        if (r.rotulo === false || !r.nome) continue;
+        const pts = partes.reduce((a, q) => (q.length > a.length ? q : a), partes[0]);
+        const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length;
+        const cz = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+        rotulos.push({ texto: String(r.nome).toUpperCase(), x: r.rotulo?.[0] ?? cx, z: r.rotulo?.[1] ?? cz, tam: r.tamRotulo ?? 0.55, cor: '#3a2a1a' });
       }
+      const escreve = (t) => {
+        g.font = `${t.italico ? 'italic ' : ''}bold ${Math.round(px * t.tam)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = px * t.tam * 0.18; g.strokeStyle = 'rgba(240,228,196,0.85)'; g.strokeText(t.texto, X(t.x), Z(t.z));
+        g.fillStyle = t.cor; g.fillText(t.texto, X(t.x), Z(t.z));
+      };
       for (const m of p.manchas || []) { g.fillStyle = m.cor || '#d9642b'; g.globalAlpha = 0.85; g.beginPath(); g.arc(X(m.pos[0]), Z(m.pos[1]), (m.raio || 1) * px, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
       if (p.raios) {
         const [rx, rz] = p.raios.centro || [0, 0];
@@ -745,8 +779,33 @@ register('mapa2d', {
         }
       }
       if ((p.rota || []).length > 1) {
-        g.setLineDash([18, 12]); g.strokeStyle = '#b3261e'; g.lineWidth = 9; g.lineCap = 'round';
+        g.setLineDash([18 * k, 12 * k]); g.strokeStyle = '#b3261e'; g.lineWidth = 9 * k; g.lineCap = 'round';
         g.beginPath(); p.rota.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); g.setLineDash([]);
+      }
+      if (p.rosa) {
+        const [rx, rz] = p.rosa.pos || [W / 2 - 1.2, D / 2 - 1.2]; const rr = (p.rosa.tam || 0.9) * px;
+        const cx = X(rx), cy = Z(rz);
+        g.strokeStyle = '#3a2a1a'; g.lineWidth = 3 * k; g.beginPath(); g.arc(cx, cy, rr * 0.62, 0, Math.PI * 2); g.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 - Math.PI / 2; const L = i % 2 ? rr * 0.55 : rr; const lw = rr * 0.14;
+          for (const lado of [-1, 1]) {
+            g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L);
+            g.lineTo(cx + Math.cos(a + lado * Math.PI / 2) * lw, cy + Math.sin(a + lado * Math.PI / 2) * lw); g.closePath();
+            g.fillStyle = (lado < 0) === (i % 2 === 0) ? '#3a2a1a' : (i === 0 ? '#b3261e' : '#e9d9b0'); g.fill(); g.stroke();
+          }
+        }
+        g.font = `bold ${Math.round(rr * 0.38)}px Georgia, serif`; g.fillStyle = '#b3261e'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+        g.fillText('N', cx, cy - rr - 2 * k);
+      }
+      for (const t of rotulos) escreve(t);
+      for (const t of p.textos || []) escreve({ texto: t.texto, x: t.pos[0], z: t.pos[1], tam: t.tam ?? 0.5, cor: t.cor || '#3a2a1a', italico: t.italico });
+      for (const pn of p.pinos || []) {
+        const cx = X(pn.pos[0]), cy = Z(pn.pos[1]), r = px * 0.16;
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx + r * 0.5, cy + r * 0.3, r * 0.7, r * 0.35, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = pn.cor || '#e63946'; g.strokeStyle = '#3a2a1a'; g.lineWidth = 3 * k;
+        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy - r * 1.6, r, Math.PI * 0.75, Math.PI * 0.25); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy - r * 1.6, r * 0.38, 0, Math.PI * 2); g.fill();
+        if (pn.nome) escreve({ texto: String(pn.nome).toUpperCase(), x: pn.pos[0], z: pn.pos[1] + 0.32, tam: pn.tam ?? 0.32, cor: '#3a2a1a' });
       }
     }
     const geo = new THREE.PlaneGeometry(W, D);
@@ -757,6 +816,50 @@ register('mapa2d', {
     m.rotation.x = -Math.PI / 2;
     m.position.y = 0.02;
     root.add(m);
+  },
+});
+
+// ---------- peças de letras (jogo de palavras) ----------
+register('letras2d', {
+  category: 'pessoas2d',
+  label: 'Peças de letras (palavra em blocos)',
+  description: 'Fileira de peças quadradas com uma letra cada (estilo jogo de palavras), em pé, de frente para +Z, com espessura. ' +
+    'Ótimo para mostrar palavras se transformando (aparece/some, anim pos/escala). Espaço = vão vazio.',
+  params: {
+    texto: ['CADÊ', 'letras (espaço = vão)'],
+    cor: ['#f2c94c', 'cor da borda/lateral da peça'],
+    face: ['#fbf3dc', 'cor da face'],
+    letra: ['#2b1d0e', 'cor da letra'],
+    tamanho: [0.5, 'lado de cada peça (m)'],
+    espaco: [0.08, 'vão entre peças (m)'],
+    apoiada: [true, 'base em y=0 (false = centrada no pos)'],
+  },
+  make(root, p) {
+    const chars = [...String(p.texto)];
+    const n = chars.length; const L = p.tamanho; const gap = p.espaco;
+    const totalW = n * L + (n - 1) * gap;
+    const y0 = p.apoiada ? L / 2 : 0;
+    const lado = new THREE.MeshLambertMaterial({ color: p.cor });
+    chars.forEach((ch, i) => {
+      if (ch === ' ') return;
+      const x = -totalW / 2 + L / 2 + i * (L + gap);
+      const bloco = new THREE.Mesh(new THREE.BoxGeometry(L, L, L * 0.32), lado);
+      bloco.position.set(x, y0, -L * 0.16); bloco.castShadow = true; root.add(bloco);
+      const cv = novoCanvas(256, 256);
+      if (cv) {
+        const g = cv.getContext('2d');
+        const r = 34;
+        g.fillStyle = p.cor; g.beginPath(); g.roundRect(0, 0, 256, 256, r); g.fill();
+        g.fillStyle = p.face; g.beginPath(); g.roundRect(14, 10, 228, 222, r * 0.8); g.fill();
+        g.lineWidth = 8; g.strokeStyle = '#2b1d0e'; g.beginPath(); g.roundRect(4, 4, 248, 248, r); g.stroke();
+        g.fillStyle = p.letra; g.font = 'bold 170px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(ch, 128, 132, 210);
+      }
+      const m = plano(L, L, cv, [0.5, 0.5]);
+      m.material.side = THREE.FrontSide;
+      m.position.set(x, y0, 0.002);
+      root.add(m);
+    });
   },
 });
 

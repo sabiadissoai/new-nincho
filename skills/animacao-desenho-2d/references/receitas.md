@@ -102,3 +102,11 @@ Quando a tribo encara, ri, desafia ou recua, o protagonista **reage na tela**: d
 
 ## Boneco "velho" (cabelo grisalho)
 Corrigido em `bonecos2d.js`: o traço das duas mechas grisalhas ligava uma à outra e atravessava os olhos, parecendo óculos mesmo com `oculos: false`. Se um pack antigo mostrar isso, atualize o `bonecos2d.js`.
+
+
+## Vídeo de origem de palavra (ex.: "De onde vem o cadê")
+- **Palco das palavras**: praça da cidade (`cidade_interior`) + bancada de madeira (tampo em y≈1,0) com as peças `letras2d` em cima. O mascote fica **atrás da bancada** (z ≈ −0,6), com o rosto acima das peças — assim cabe tudo na largura do 9:16. Câmera em `[cx, 1.65, 6.6] → [cx, 1.6, 6.1]` olhando `[cx, 1.45, 0]`.
+- Truques que funcionaram: palavra intrusa entra, bate e cai da bancada (rejeitada, com ícone `x` e tremor); prensa descendo de fora do quadro e esmagando 3 palavras numa só; letra do meio caindo no chão (`para → pra`); frase flutuando acima e cada palavra voando para dentro da palavra curta ("engoliu"); corrida na estrada com velocímetro (`imagem`), linhas de vento (`ar`) e as palavras se juntando.
+- Mapa detalhado real: veja "Mapa detalhado" em `boneco2d.md`. Alarmes `CADÊ?!` (letras vermelhas flutuando e oscilando) espalhados sobre as regiões mostram "o Brasil inteiro fala assim".
+- Ícones de objeto (controle, chave, carregador, livro, velocímetro, lupa, computador) entram pelo elemento `imagem`/`sequencia`, não pelo `icone` (que só tem os símbolos).
+- **Voz**: narrador sempre o mesmo (`config/canal.json` → `vozes.narrador`); cada personagem que fala na história (mãe, português, vó) usa outra voz de `vozes.personagens`.
